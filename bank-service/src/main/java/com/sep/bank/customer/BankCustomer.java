@@ -25,6 +25,10 @@ public class BankCustomer {
     private String fullName;
     private Instant createdAt;
 
+    /** Uzastopne neuspešne prijave u mobilnu aplikaciju i zaključavanje naloga (PCI DSS 8.3.4). */
+    private int failedLoginAttempts;
+    private Instant lockedUntil;
+
     @PrePersist
     void onCreate() {
         if (id == null) {

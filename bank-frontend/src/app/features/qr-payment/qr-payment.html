@@ -1,0 +1,121 @@
+<div class="bk">
+  <header class="bk-top">
+    <div class="bk-top-in">
+      <span class="bk-brand">
+        <span class="bk-logo" aria-hidden="true">B</span>
+        <span style="font-weight: 600; letter-spacing: 0.02em">SEP Banka</span>
+        <span class="bk-sub">IPS Skeniraj i plati</span>
+      </span>
+      <span class="bk-secure">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7BC89A" stroke-width="2" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="10" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+        Zaštićena veza
+      </span>
+    </div>
+  </header>
+
+  <main class="bk-main">
+    @if (notFound()) {
+      <div class="pay-state" role="alert">
+        <h1>Plaćanje nije pronađeno</h1>
+        <p>Link za plaćanje nije ispravan ili je istekao. Vratite se kod prodavca i pokrenite plaćanje ponovo.</p>
+      </div>
+    } @else if (loadError()) {
+      <div class="pay-state" role="alert">
+        <h1>Banka trenutno nije dostupna</h1>
+        <p>{{ loadError() }}</p>
+      </div>
+    } @else if (!view()) {
+      <div class="pay-state" aria-busy="true"><p>Učitavanje…</p></div>
+    } @else {
+      @let v = view()!;
+      <div class="pay">
+        <section class="pay-sum">
+          <div class="pay-row-col">
+            <span class="lbl">Primalac</span>
+            <span style="font-weight: 600; font-size: 16px">{{ v.merchantName }}</span>
+            <span class="mono" style="font-size: 13px; color: var(--text-2)">{{ v.merchantAccount }}</span>
+          </div>
+          <div class="pay-amount">
+            <span class="lbl">Iznos za plaćanje — nije moguće menjati</span>
+            <span class="mono pay-amount-v">{{ amount(v.amountRsd) }} <span class="cur">RSD</span></span>
+            @if (v.currency !== 'RSD') {
+              <span class="mono fx">= {{ amount(v.amount) }} {{ v.currency }} · kurs banke {{ rate() }}</span>
+            }
+          </div>
+          <div class="pay-meta">
+            <div><span>PAYMENT_ID</span><span class="mono">{{ v.paymentId }}</span></div>
+            <div><span>Šifra plaćanja</span><span class="mono">{{ v.paymentCode }}</span></div>
+            @if (v.reference) {
+              <div><span>Poziv na broj</span><span class="mono">{{ v.reference.slice(0, 2) }} {{ v.reference.slice(2) }}</span></div>
+            }
+            @if (!outcome()) {
+              <div><span>Kod ističe za</span><span class="mono" style="font-weight: 500">{{ left() }}</span></div>
+            }
+          </div>
+          <p class="pay-note">
+            NBS IPS podržava samo plaćanje u dinarima, pa je iznos preračunat po kursu banke u trenutku kreiranja
+            naloga. Jedan QR kod važi za tačno jedno plaćanje.
+          </p>
+        </section>
+
+        @if (outcome(); as o) {
+          <section class="pay-form pay-done" role="status">
+            <span class="pay-mark" [class.ok]="o.ok" aria-hidden="true">{{ o.ok ? '✓' : '×' }}</span>
+            <h1>{{ o.title }}</h1>
+            <p>{{ o.text }}</p>
+            @if (returnUrl()) {
+              <p class="muted">Vraćamo vas na stranicu za potvrdu plaćanja…</p>
+              <button type="button" class="btn" (click)="returnNow()">Nastavi</button>
+            }
+          </section>
+        } @else {
+          <section class="pay-form">
+            <div class="pay-head">
+              <h1>Skenirajte QR kod</h1>
+              <span class="cl on">NBS IPS</span>
+            </div>
+
+            <div class="qr-row">
+              @if (v.qrImage) {
+                <img class="qr" [src]="v.qrImage" width="232" height="232" alt="IPS QR kod za plaćanje {{ amount(v.amountRsd) }} RSD" />
+              }
+              <ol class="steps">
+                <li>Otvorite mobilnu aplikaciju SEP Banke i prijavite se.</li>
+                <li>Izaberite <strong>Skeniraj i plati</strong> i usmerite kameru na kod.</li>
+                <li>Proverite primaoca i iznos, pa potvrdite plaćanje.</li>
+              </ol>
+            </div>
+
+            <div class="wait" role="status" aria-live="polite">
+              @if (secondsLeft() === 0) {
+                <span>Vreme je isteklo — čekamo da banka zatvori nalog…</span>
+              } @else if (offline()) {
+                <span class="err">Veza sa bankom je prekinuta, pokušavamo ponovo…</span>
+              } @else {
+                <span class="dot" aria-hidden="true"></span><span>Čekamo potvrdu plaćanja iz mobilne aplikacije…</span>
+              }
+            </div>
+
+            @if (v.payload) {
+              <details class="raw">
+                <summary>Sadržaj QR koda</summary>
+                <code class="mono">{{ v.payload }}</code>
+                <button type="button" class="pay-back" (click)="copyPayload()">{{ copied() ? 'Kopirano' : 'Kopiraj tekst' }}</button>
+              </details>
+            }
+
+            @if (error()) {
+              <div class="alert err" role="alert">{{ error() }}</div>
+            }
+            <button type="button" class="pay-back" [disabled]="busy()" (click)="cancel()">Odustani i vrati se</button>
+
+            <div class="pay-trust"><span>TLS 1.3</span><span>NBS IPS standard</span><span>Jedan kod = jedno plaćanje</span></div>
+          </section>
+        }
+      </div>
+    }
+  </main>
+</div>

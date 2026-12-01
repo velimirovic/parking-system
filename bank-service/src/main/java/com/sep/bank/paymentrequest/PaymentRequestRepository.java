@@ -17,6 +17,9 @@ public interface PaymentRequestRepository extends JpaRepository<PaymentRequest, 
 
     Optional<PaymentRequest> findByPaymentId(String paymentId);
 
+    /** IPS QR: zahtev se pronalazi po pozivu na broj (polje RO) iz skeniranog koda. */
+    Optional<PaymentRequest> findByQrReference(String qrReference);
+
     Optional<PaymentRequest> findByMerchantCodeAndStanAndPspTimestamp(String merchantCode, String stan,
                                                                       Instant pspTimestamp);
 

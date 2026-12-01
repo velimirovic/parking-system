@@ -1,0 +1,15 @@
+{
+  "name": "SEP Banka",
+  "short_name": "SEP Banka",
+  "description": "Mobilno bankarstvo SEP Banke - IPS Skeniraj i plati",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3eee4",
+  "theme_color": "#13264a",
+  "lang": "sr",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

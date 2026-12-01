@@ -1,0 +1,214 @@
+/* SEP Banka - mobilna aplikacija (iste boje kao stranica banke, bank-frontend) */
+
+:root {
+  --navy: #13264a;
+  --navy-hover: #1d3460;
+  --navy-line: #2c406a;
+  --navy-muted: #bac5da;
+  --bg: #f3eee4;
+  --surface: #ffffff;
+  --surface-alt: #f7f3ea;
+  --line: #b9ae96;
+  --line-soft: #dcd2bd;
+  --line-input: #857b66;
+  --text: #13264a;
+  --text-2: #38455c;
+  --text-3: #4f5a6e;
+  --accent: #2950a8;
+  --ok: #1f6b46;
+  --ok-bg: #eaf3ee;
+  --warn: #8a5300;
+  --warn-bg: #fbf3e4;
+  --err: #a4281f;
+  --err-bg: #f9ecea;
+  --err-line: #d99a93;
+  --disabled: #9a9ea5;
+  --font: 'IBM Plex Sans', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-feature-settings: 'tnum';
+}
+.lbl {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  font-weight: 500;
+}
+.muted {
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+/* ---------- okvir ekrana (telefon) ---------- */
+.screen {
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.bar {
+  background: var(--navy);
+  color: #ffffff;
+  padding: calc(env(safe-area-inset-top) + 14px) 16px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+}
+.bar h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  flex: 1;
+}
+.bar .back,
+.bar .link {
+  background: none;
+  border: 0;
+  color: var(--navy-muted);
+  padding: 4px 0;
+  cursor: pointer;
+  font-size: 14px;
+}
+.logo {
+  width: 28px;
+  height: 28px;
+  border: 2px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+  flex: none;
+}
+.body {
+  flex: 1;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------- elementi ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+.row > span:first-child {
+  color: var(--text-3);
+}
+.row > span:last-child {
+  text-align: right;
+  word-break: break-word;
+}
+
+.in {
+  height: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--line-input);
+  background: var(--surface);
+  font-size: 16px;
+  color: var(--text);
+  width: 100%;
+  border-radius: 0;
+}
+.in:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.fld {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn {
+  height: 52px;
+  padding: 0 20px;
+  border: 1px solid var(--navy);
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+.btn:hover:not(:disabled) {
+  background: var(--navy-hover);
+}
+.btn:disabled {
+  background: var(--disabled);
+  border-color: var(--disabled);
+  cursor: default;
+}
+.btn.ghost {
+  background: var(--surface);
+  color: var(--navy);
+}
+.btn.ghost:hover:not(:disabled) {
+  background: var(--surface-alt);
+}
+
+.alert {
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  border: 1px solid;
+}
+.alert.err {
+  background: var(--err-bg);
+  border-color: var(--err-line);
+  color: var(--err);
+}
+.alert.warn {
+  background: var(--warn-bg);
+  border-color: #e0c48f;
+  color: var(--warn);
+}
+.alert ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}

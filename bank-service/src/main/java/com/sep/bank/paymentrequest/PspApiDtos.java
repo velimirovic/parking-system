@@ -3,6 +3,7 @@ package com.sep.bank.paymentrequest;
 import java.math.BigDecimal;
 import java.time.Instant;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.validation.constraints.DecimalMin;
@@ -26,13 +27,27 @@ public final class PspApiDtos {
             @JsonProperty("stan") @NotBlank @Pattern(regexp = "\\d{6}", message = "STAN mora imati 6 cifara") String stan,
             @JsonProperty("psp_timestamp") @NotNull Instant pspTimestamp,
             @JsonProperty("result_url") @NotBlank @Size(max = 1000) String resultUrl,
-            @JsonProperty("notify_url") @NotBlank @Size(max = 1000) String notifyUrl) {
+            @JsonProperty("notify_url") @NotBlank @Size(max = 1000) String notifyUrl,
+            /* CARD (podrazumevano) ili QR - razlikuje se samo korak 4: forma za karticu ili IPS QR kod */
+            @JsonProperty("method") @Pattern(regexp = "CARD|QR", message = "method mora biti CARD ili QR") String method) {
+
+        public String methodOrDefault() {
+            return method == null ? PaymentRequest.METHOD_CARD : method;
+        }
     }
 
+    /**
+     * @param qrAmountRsd  samo za QR: iznos u dinarima po kursu banke (NBS IPS podržava samo RSD)
+     * @param exchangeRate samo za QR: zaključan kurs (dinara za jednu jedinicu valute zahteva)
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     public record CreatePaymentResponse(
             @JsonProperty("payment_id") String paymentId,
             @JsonProperty("payment_url") String paymentUrl,
-            @JsonProperty("expires_at") Instant expiresAt) {
+            @JsonProperty("expires_at") Instant expiresAt,
+            @JsonProperty("method") String method,
+            @JsonProperty("qr_amount_rsd") BigDecimal qrAmountRsd,
+            @JsonProperty("exchange_rate") BigDecimal exchangeRate) {
     }
 
     /**

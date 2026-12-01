@@ -43,6 +43,15 @@ public class PaymentRequest {
     private Instant expiresAt;
     private boolean attemptUsed;
 
+    /** CARD (forma za karticu) ili QR (IPS QR kod, plaćanje iz mobilne aplikacije). */
+    private String method;
+
+    /** Samo za QR: iznos u dinarima i kurs zaključan pri kreiranju, poziv na broj i tačan sadržaj QR koda. */
+    private BigDecimal qrAmountRsd;
+    private BigDecimal qrExchangeRate;
+    private String qrReference;
+    private String qrPayload;
+
     @Enumerated(EnumType.STRING)
     private PaymentRequestStatus status;
 
@@ -61,6 +70,16 @@ public class PaymentRequest {
         if (id == null) {
             id = UUID.randomUUID();
         }
+        if (method == null) {
+            method = METHOD_CARD;
+        }
         createdAt = Instant.now();
+    }
+
+    public static final String METHOD_CARD = "CARD";
+    public static final String METHOD_QR = "QR";
+
+    public boolean isQr() {
+        return METHOD_QR.equals(method);
     }
 }

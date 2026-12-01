@@ -1,11 +1,9 @@
 package com.sep.bank.payment;
 
-import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,6 +36,7 @@ import com.sep.bank.paymentrequest.PaymentRequestStatus;
 import com.sep.bank.paymentrequest.PspNotifier;
 import com.sep.bank.transaction.BankTransaction;
 import com.sep.bank.transaction.BankTransactionRepository;
+import com.sep.bank.transaction.GlobalTransactionIds;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -62,7 +61,6 @@ public class CardPaymentService {
     public static final String BLOCKED_CARD = "62";
 
     private static final ZoneId ZONE = ZoneId.of("Europe/Belgrade");
-    private static final DateTimeFormatter GTX_DATE = DateTimeFormatter.ofPattern("yyMMdd").withZone(ZONE);
     private static final List<String> ACCEPTED = Arrays.stream(CardBrand.values()).map(Enum::name).toList();
 
     private final PaymentRequestRepository requestRepository;
@@ -74,7 +72,6 @@ public class CardPaymentService {
     private final CardCrypto cardCrypto;
     private final PspNotifier notifier;
     private final TransactionTemplate tx;
-    private final SecureRandom random = new SecureRandom();
 
     public CardPaymentService(PaymentRequestRepository requestRepository,
                               AcquirerMerchantRepository merchantRepository,
@@ -105,10 +102,14 @@ public class CardPaymentService {
         String status = expired ? PaymentRequestStatus.EXPIRED.name() : r.getStatus().name();
         boolean closed = !status.equals(PaymentRequestStatus.CREATED.name());
         return new PaymentFormView(r.getPaymentId(), merchantName, r.getAmount(), r.getCurrency(), status,
-                r.isAttemptUsed(), r.getExpiresAt(), Instant.now(), ACCEPTED, closed ? r.getResultUrl() : null);
+                r.isAttemptUsed(), r.getExpiresAt(), Instant.now(), ACCEPTED, closed ? r.getResultUrl() : null,
+                r.getMethod());
     }
 
     public PaymentResult pay(String paymentId, CardPaymentForm form) {
+        // IPS QR zahtev se placa iskljucivo iz mobilne aplikacije, ne preko forme za karticu
+        requestRepository.findByPaymentId(paymentId).filter(r -> !r.isQr())
+                .orElseThrow(() -> ApiException.notFound("Plaćanje ne postoji"));
         ValidCard card = validateFormat(form);
         PaymentResult result = tx.execute(status -> {
             PaymentRequest request = claim(paymentId);
@@ -179,7 +180,7 @@ public class CardPaymentService {
         t.setPaymentRequestId(request.getId());
         t.setPayerAccountId(payer == null ? null : payer.getId());
         t.setPayeeAccountId(request.getMerchantAccountId());
-        t.setGlobalTransactionId(globalTransactionId());
+        t.setGlobalTransactionId(GlobalTransactionIds.next());
         t.setAmount(request.getAmount());
         t.setCurrency(request.getCurrency());
         if (debit != null) {
@@ -237,15 +238,6 @@ public class CardPaymentService {
                     Map.of("fields", errors));
         }
         return new ValidCard(pan, brand.get(), expiry.get(), form.securityCode(), form.cardHolderName().trim());
-    }
-
-    private String globalTransactionId() {
-        String chars = "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-        StringBuilder sb = new StringBuilder("GTX-").append(GTX_DATE.format(Instant.now())).append('-');
-        for (int i = 0; i < 12; i++) {
-            sb.append(chars.charAt(random.nextInt(chars.length())));
-        }
-        return sb.toString();
     }
 
     private static String message(String code) {

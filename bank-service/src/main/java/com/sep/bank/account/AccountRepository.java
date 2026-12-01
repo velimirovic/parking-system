@@ -13,6 +13,8 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
 
     Optional<Account> findByAccountNumber(String accountNumber);
 
+    java.util.List<Account> findByCustomerIdOrderByCreatedAt(UUID customerId);
+
     /**
      * Atomska rezervacija sredstava (dizajn 5.13): uslov i izmena su u jednom UPDATE-u, pa dva paralelna
      * placanja sa istog racuna ne mogu zajedno potrositi vise od raspolozivog stanja.

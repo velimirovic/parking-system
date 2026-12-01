@@ -31,7 +31,7 @@ management:
 
 app:
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4202}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4202,http://localhost:4203}
 
   security:
     # Javna adresa stranice banke: PAYMENT_URL = {base}/placanje/{PAYMENT_ID}
@@ -43,6 +43,26 @@ app:
     psp-hmac-secret: ${BANK_PSP_HMAC_SECRET:dev-only-bank-psp-secret-change-me-0123456789}
     card-encryption-key: ${CARD_ENCRYPTION_KEY:ZGV2LW9ubHktY2FyZC1rZXktY2hhbmdlLW1lLTMyYnk=}
     card-token-key: ${CARD_TOKEN_KEY:dev-only-card-token-key-change-me-0123456789}
+
+  # Kursna lista banke u realnom vremenu (IPS QR placanje je samo u RSD - iznos se preracunava po ovom kursu)
+  exchange-rates:
+    enabled: ${EXCHANGE_RATES_ENABLED:true}
+    url: ${EXCHANGE_RATES_URL:https://open.er-api.com/v6/latest/RSD}
+    refresh-minutes: 30
+    max-age-minutes: 60
+    timeout-seconds: 3
+
+  ips:
+    # Koliko dugo vazi IPS QR kod (isto ogranicenje kao forma za karticu)
+    qr-ttl-minutes: 10
+
+  mobile:
+    # Sesija mobilne aplikacije: istek posle neaktivnosti (PCI DSS 8.2.8) i najduze trajanje
+    idle-minutes: 15
+    max-hours: 12
+    # Zakljucavanje naloga posle uzastopnih neuspesnih prijava (PCI DSS 8.3.4)
+    max-failed-attempts: 5
+    lock-minutes: 30
 
   demo-data:
     # Test kupci, racuni i kartice (iskljuciti van razvoja)
