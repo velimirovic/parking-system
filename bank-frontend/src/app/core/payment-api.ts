@@ -14,6 +14,28 @@ export interface PaymentFormView {
   serverTime: string;
   acceptedBrands: string[];
   resultUrl: string | null;
+  method: 'CARD' | 'QR';
+}
+
+/** Stranica sa IPS QR kodom. payload i qrImage postoje samo dok je placanje otvoreno. */
+export interface IpsView {
+  paymentId: string;
+  merchantName: string;
+  merchantAccount: string;
+  amount: number;
+  currency: string;
+  amountRsd: number;
+  exchangeRate: number;
+  purpose: string | null;
+  paymentCode: string;
+  reference: string | null;
+  payload: string | null;
+  qrImage: string | null;
+  status: 'CREATED' | 'COMPLETED' | 'FAILED' | 'EXPIRED';
+  responseCode: string | null;
+  expiresAt: string;
+  serverTime: string;
+  resultUrl: string | null;
 }
 
 export interface PaymentResult {
@@ -51,6 +73,12 @@ export class PaymentApi {
   pay(paymentId: string, form: CardForm) {
     return firstValueFrom(
       this.http.post<PaymentResult>(`${this.api}/${encodeURIComponent(paymentId)}`, form),
+    );
+  }
+
+  ips(paymentId: string) {
+    return firstValueFrom(
+      this.http.get<IpsView>(`${this.api}/${encodeURIComponent(paymentId)}/ips`),
     );
   }
 

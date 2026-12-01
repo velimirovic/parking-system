@@ -21,4 +21,6 @@ public class ExchangeRate {
 
     private BigDecimal rateToRsd;
     private Instant updatedAt;
+    /** Odakle je kurs preuzet (API u realnom vremenu ili početna kursna lista). */
+    private String source;
 }

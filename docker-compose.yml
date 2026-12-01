@@ -121,14 +121,32 @@ services:
     depends_on:
       psp-db: { condition: service_healthy }
 
+  qr-plugin:
+    build: ./qr-plugin
+    environment:
+      DB_URL: jdbc:postgresql://psp-db:5432/psp_db
+      DB_USERNAME: ${PSP_DB_USER}
+      DB_PASSWORD: ${PSP_DB_PASSWORD}
+      PSP_CORE_URL: http://psp-service:8082
+      PLUGIN_PUBLIC_URL: http://qr-plugin:9102
+      BANK_URL: http://bank-service:8083
+      # Tajne - vrednosti posle ":-" su SAMO za lokalni razvoj (postaviti u .env)
+      PLUGIN_SHARED_SECRET: ${PSP_PLUGIN_SHARED_SECRET:-dev-only-plugin-secret-change-me-0123456789}
+      BANK_PSP_HMAC_SECRET: ${BANK_PSP_HMAC_SECRET:-dev-only-bank-psp-secret-change-me-0123456789}
+    ports: ["9102:9102"]
+    depends_on:
+      psp-db: { condition: service_healthy }
+
   bank-service:
     build: ./bank-service
     environment:
       DB_URL: jdbc:postgresql://bank-db:5432/bank_db
       DB_USERNAME: ${BANK_DB_USER}
       DB_PASSWORD: ${BANK_DB_PASSWORD}
-      CORS_ALLOWED_ORIGINS: http://localhost:4202
+      CORS_ALLOWED_ORIGINS: http://localhost:4202,http://localhost:4203
       PAYMENT_PAGE_BASE_URL: ${BANK_PAYMENT_PAGE_URL:-http://localhost:4202}
+      # Kursna lista u realnom vremenu za IPS QR (false = samo kursna lista iz baze, npr. bez interneta)
+      EXCHANGE_RATES_ENABLED: ${BANK_EXCHANGE_RATES_ENABLED:-true}
       # Tajne - vrednosti posle ":-" su SAMO za lokalni razvoj (postaviti u .env)
       BANK_PSP_HMAC_SECRET: ${BANK_PSP_HMAC_SECRET:-dev-only-bank-psp-secret-change-me-0123456789}
       CARD_ENCRYPTION_KEY: ${BANK_CARD_ENCRYPTION_KEY:-ZGV2LW9ubHktY2FyZC1rZXktY2hhbmdlLW1lLTMyYnk=}
@@ -153,6 +171,12 @@ services:
   bank-frontend:
     build: ./bank-frontend
     ports: ["4202:80"]
+    depends_on: [bank-service]
+
+  # Mobilna aplikacija banke kupca (IPS skeniraj i plati); kamera radi na localhost-u ili preko HTTPS-a
+  bank-mobile:
+    build: ./bank-mobile
+    ports: ["4203:80"]
     depends_on: [bank-service]
 
 volumes:

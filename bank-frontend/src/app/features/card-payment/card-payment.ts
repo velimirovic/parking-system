@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import {
   checkExpiry,
   detectBrand,
@@ -27,6 +28,7 @@ const REDIRECT_DELAY_MS = 3000;
 })
 export class CardPayment implements OnInit {
   private readonly api = inject(PaymentApi);
+  private readonly router = inject(Router);
 
   readonly paymentId = input.required<string>();
 
@@ -98,6 +100,11 @@ export class CardPayment implements OnInit {
   async ngOnInit() {
     try {
       const v = await this.api.view(this.paymentId());
+      if (v.method === 'QR') {
+        // IPS QR nalog se ne placa karticom - prikazi stranicu sa QR kodom
+        await this.router.navigate(['/ips', v.paymentId], { replaceUrl: true });
+        return;
+      }
       this.clockOffset = Date.parse(v.serverTime) - Date.now();
       this.view.set(v);
       if (v.status !== 'CREATED' || v.attemptUsed) {

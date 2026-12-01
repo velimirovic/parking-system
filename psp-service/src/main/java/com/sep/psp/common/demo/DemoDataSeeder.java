@@ -94,8 +94,8 @@ public class DemoDataSeeder implements ApplicationRunner {
                 "http://localhost:4200/placanje/neuspeh",
                 "http://localhost:4200/placanje/greska");
         subscribe(parking, methods.get("CARD"), true, Map.of("bankMerchantId", "BNK-PSP-007781"));
-        subscribe(parking, methods.get("QR"), true,
-                Map.of("accountNumber", "160-0000000123456-54", "recipientName", "Maluvufy Parking d.o.o."));
+        // QR ide preko iste banke prodavca kao kartica: banka zna racun i naziv prodavca za MERCHANT_ID
+        subscribe(parking, methods.get("QR"), true, Map.of("bankMerchantId", "BNK-PSP-007781"));
         subscribe(parking, methods.get("PAYPAL"), false, Map.of("clientId", "AXd-sandbox-parking-client-91F"));
         subscribe(parking, methods.get("CRYPTO"), true,
                 Map.of("walletAddress", "tb1qparking7x9m2k4d8w3s0vq5f6n1zr2a8c3"));

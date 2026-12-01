@@ -14,10 +14,8 @@ interface ConfigField {
 /** Parametri koje plugin-ovi ocekuju od klijenta; vrednosti se na serveru cuvaju sifrovano. */
 const CONFIG_FIELDS: Record<string, ConfigField[]> = {
   CARD: [{ key: 'bankMerchantId', label: 'MERCHANT_ID kod banke' }],
-  QR: [
-    { key: 'accountNumber', label: 'Račun primaoca' },
-    { key: 'recipientName', label: 'Naziv primaoca' },
-  ],
+  // IPS QR ide preko iste banke prodavca: račun i naziv primaoca u QR kodu banka uzima za ovaj MERCHANT_ID
+  QR: [{ key: 'bankMerchantId', label: 'MERCHANT_ID kod banke' }],
   PAYPAL: [
     { key: 'clientId', label: 'PayPal client_id' },
     { key: 'clientSecret', label: 'PayPal client_secret' },

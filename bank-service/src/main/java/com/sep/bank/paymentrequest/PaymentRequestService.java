@@ -13,9 +13,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.sep.bank.account.Account;
+import com.sep.bank.account.AccountRepository;
 import com.sep.bank.account.CurrencyConverter;
+import com.sep.bank.account.CurrencyConverter.Conversion;
+import com.sep.bank.account.ExchangeRateRefresher;
 import com.sep.bank.common.config.BankProperties;
+import com.sep.bank.common.config.IpsProperties;
 import com.sep.bank.common.exception.ApiException;
+import com.sep.bank.ips.IpsQrCode;
+import com.sep.bank.ips.Mod97;
 import com.sep.bank.paymentrequest.PspApiDtos.CreatePaymentRequest;
 import com.sep.bank.paymentrequest.PspApiDtos.CreatePaymentResponse;
 import com.sep.bank.paymentrequest.PspApiDtos.PaymentStatus;
@@ -27,6 +34,10 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * Korak 3 iz specifikacije: banka proverava zahtev PSP-a (MERCHANT_ID, iznos, valuta) i generise
  * PAYMENT_ID i PAYMENT_URL. Isti MERCHANT_ID + STAN + PSP_TIMESTAMP vraca vec kreiran zahtev.
+ *
+ * <p>Za QR placanje (method = QR) banka jos preracunava iznos u dinare po svom kursu, zakljucava kurs,
+ * dodeljuje poziv na broj (model 97) i generise sadrzaj IPS QR koda. PAYMENT_URL tada vodi na stranicu
+ * sa QR kodom ({base}/ips/{PAYMENT_ID}) umesto na formu za karticu.
  */
 @Slf4j
 @Service
@@ -38,22 +49,31 @@ public class PaymentRequestService {
     private final PaymentRequestRepository repository;
     private final AcquirerMerchantRepository merchantRepository;
     private final BankTransactionRepository transactionRepository;
+    private final AccountRepository accountRepository;
     private final CurrencyConverter converter;
+    private final ExchangeRateRefresher rates;
     private final BankProperties properties;
+    private final IpsProperties ipsProperties;
     private final TransactionTemplate tx;
     private final SecureRandom random = new SecureRandom();
 
     public PaymentRequestService(PaymentRequestRepository repository,
                                  AcquirerMerchantRepository merchantRepository,
                                  BankTransactionRepository transactionRepository,
+                                 AccountRepository accountRepository,
                                  CurrencyConverter converter,
+                                 ExchangeRateRefresher rates,
                                  BankProperties properties,
+                                 IpsProperties ipsProperties,
                                  PlatformTransactionManager transactionManager) {
         this.repository = repository;
         this.merchantRepository = merchantRepository;
         this.transactionRepository = transactionRepository;
+        this.accountRepository = accountRepository;
         this.converter = converter;
+        this.rates = rates;
         this.properties = properties;
+        this.ipsProperties = ipsProperties;
         this.tx = new TransactionTemplate(transactionManager);
     }
 
@@ -77,11 +97,11 @@ public class PaymentRequestService {
         if (existing.isPresent()) {
             return sameRequest(existing.get(), request);
         }
+        PaymentRequest created = newRequest(merchant, request, pspTimestamp, now);
         try {
-            PaymentRequest saved = tx.execute(status -> repository.saveAndFlush(newRequest(merchant, request,
-                    pspTimestamp, now)));
-            log.info("Kreiran zahtev za placanje {} (merchant {}, STAN {})", saved.getPaymentId(),
-                    saved.getMerchantCode(), saved.getStan());
+            PaymentRequest saved = tx.execute(status -> repository.saveAndFlush(created));
+            log.info("Kreiran zahtev za placanje {} ({}, merchant {}, STAN {})", saved.getPaymentId(),
+                    saved.getMethod(), saved.getMerchantCode(), saved.getStan());
             return response(saved);
         } catch (DataIntegrityViolationException race) {
             PaymentRequest winner = repository.findByMerchantCodeAndStanAndPspTimestamp(merchant.getMerchantCode(),
@@ -111,8 +131,9 @@ public class PaymentRequestService {
     }
 
     private CreatePaymentResponse sameRequest(PaymentRequest existing, CreatePaymentRequest request) {
-        if (existing.getAmount().compareTo(request.amount()) != 0 || !existing.getCurrency().equals(request.currency())) {
-            throw ApiException.conflict("DUPLICATE_STAN", "STAN je vec iskoriscen za drugi iznos ili valutu");
+        if (existing.getAmount().compareTo(request.amount()) != 0 || !existing.getCurrency().equals(request.currency())
+                || !existing.getMethod().equals(request.methodOrDefault())) {
+            throw ApiException.conflict("DUPLICATE_STAN", "STAN je vec iskoriscen za drugi iznos, valutu ili metodu");
         }
         return response(existing);
     }
@@ -132,13 +153,48 @@ public class PaymentRequestService {
         r.setExpiresAt(now.plus(properties.paymentTtlMinutes(), ChronoUnit.MINUTES));
         r.setAttemptUsed(false);
         r.setStatus(PaymentRequestStatus.CREATED);
+        r.setMethod(request.methodOrDefault());
+        if (r.isQr()) {
+            prepareQr(r, merchant, now);
+        }
         return r;
+    }
+
+    /**
+     * IPS QR: NBS podrzava samo RSD, pa se iznos preracunava po kursu banke (osvezenom iz API-ja u realnom
+     * vremenu) i kurs se zakljucava - kupac placa tacno iznos iz QR koda, a PSP dobija potvrdu u valuti zahteva.
+     */
+    private void prepareQr(PaymentRequest r, AcquirerMerchant merchant, Instant now) {
+        Account payee = accountRepository.findById(merchant.getAccountId())
+                .orElseThrow(() -> new IllegalStateException("Prodavac nema racun"));
+        if (!"RSD".equals(payee.getCurrency()) || !Mod97.validAccount(payee.getAccountNumber())) {
+            throw ApiException.badRequest("QR_NOT_SUPPORTED", "Racun prodavca ne podrzava IPS placanje");
+        }
+        rates.ensureFresh();
+        Conversion rsd = converter.convert(r.getAmount(), r.getCurrency(), "RSD");
+        String reference = "97" + Mod97.model97Reference(randomDigits(18));
+        r.setQrAmountRsd(rsd.amount());
+        r.setQrExchangeRate(rsd.rate());
+        r.setQrReference(reference);
+        r.setQrPayload(IpsQrCode.build(new IpsQrCode.PaymentData(payee.getAccountNumber(), merchant.getName(),
+                rsd.amount(), IpsQrCode.PAYMENT_CODE_PURCHASE, "Kupovina " + r.getPaymentId(), reference)));
+        r.setExpiresAt(now.plus(ipsProperties.qrTtlMinutes(), ChronoUnit.MINUTES));
     }
 
     private CreatePaymentResponse response(PaymentRequest r) {
         String base = properties.paymentPageBaseUrl();
-        String url = (base.endsWith("/") ? base.substring(0, base.length() - 1) : base) + "/placanje/" + r.getPaymentId();
-        return new CreatePaymentResponse(r.getPaymentId(), url, r.getExpiresAt());
+        String page = r.isQr() ? "/ips/" : "/placanje/";
+        String url = (base.endsWith("/") ? base.substring(0, base.length() - 1) : base) + page + r.getPaymentId();
+        return new CreatePaymentResponse(r.getPaymentId(), url, r.getExpiresAt(), r.getMethod(), r.getQrAmountRsd(),
+                r.getQrExchangeRate());
+    }
+
+    private String randomDigits(int count) {
+        StringBuilder sb = new StringBuilder(count);
+        for (int i = 0; i < count; i++) {
+            sb.append((char) ('0' + random.nextInt(10)));
+        }
+        return sb.toString();
     }
 
     /** PAY-XXXX-XXXX-XXXX-XXXX: 80 bita slucajnosti, jer PAYMENT_URL sam po sebi daje pristup formi. */

@@ -21,6 +21,34 @@ public final class PaymentDtos {
             Instant serverTime,
             List<String> acceptedBrands,
             /* povratak na PSP - samo kada je placanje zavrseno */
+            String resultUrl,
+            /* CARD ili QR - stranica banke prikazuje formu za karticu ili QR kod */
+            String method) {
+    }
+
+    /**
+     * Stranica banke sa IPS QR kodom (B02). Iznos u dinarima i kurs su zaključani pri kreiranju zahteva.
+     *
+     * @param payload  tačan tekst QR koda (za proveru i ručni unos u mobilnoj aplikaciji)
+     * @param qrImage  SVG data URL QR koda
+     */
+    public record IpsView(
+            String paymentId,
+            String merchantName,
+            String merchantAccount,
+            BigDecimal amount,
+            String currency,
+            BigDecimal amountRsd,
+            BigDecimal exchangeRate,
+            String purpose,
+            String paymentCode,
+            String reference,
+            String payload,
+            String qrImage,
+            String status,
+            String responseCode,
+            Instant expiresAt,
+            Instant serverTime,
             String resultUrl) {
     }
 
