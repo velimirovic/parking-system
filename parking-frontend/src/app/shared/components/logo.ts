@@ -1,13 +1,13 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-/** Znak "P" + naziv aplikacije. */
+/** Naziv aplikacije (Maluvufy Parking). */
 @Component({
   selector: 'app-logo',
   imports: [RouterLink],
   template: `
     <a routerLink="/pregled" class="logo" [class.dark]="dark()">
-      <span class="mark">P</span><span class="name">SEP Parking</span>
+      <span class="wordmark" [class.on-light]="dark()">Maluvufy <em>Parking</em></span>
     </a>
   `,
   styles: `

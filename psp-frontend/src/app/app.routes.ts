@@ -5,20 +5,20 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'prijava' },
   {
     path: 'prijava',
-    title: 'Maluvufy Pay — prijava',
+    title: 'Maluvufy Pay - prijava',
     canActivate: [homeRedirectGuard],
     loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
   },
   {
     // S01 - checkout kupca (javno, bez prijave)
     path: 'placanje/:id',
-    title: 'Maluvufy Pay — plaćanje',
+    title: 'Maluvufy Pay - plaćanje',
     loadComponent: () =>
       import('./features/checkout/method/checkout-method').then((m) => m.CheckoutMethod),
   },
   {
     path: 'placanje/:id/rezultat',
-    title: 'Maluvufy Pay — status plaćanja',
+    title: 'Maluvufy Pay - status plaćanja',
     loadComponent: () =>
       import('./features/checkout/result/checkout-result').then((m) => m.CheckoutResult),
   },
@@ -32,19 +32,19 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'transakcije' },
       {
         path: 'transakcije',
-        title: 'Maluvufy Pay — transakcije',
+        title: 'Maluvufy Pay - transakcije',
         loadComponent: () =>
           import('./features/merchant-portal/transactions/transactions').then((m) => m.Transactions),
       },
       {
         path: 'metode',
-        title: 'Maluvufy Pay — metode i integracija',
+        title: 'Maluvufy Pay - metode i integracija',
         loadComponent: () =>
           import('./features/merchant-portal/methods/methods').then((m) => m.Methods),
       },
       {
         path: 'bezbednost',
-        title: 'Maluvufy Pay — bezbednost naloga',
+        title: 'Maluvufy Pay - bezbednost naloga',
         loadComponent: () =>
           import('./features/auth/account-security/account-security').then((m) => m.AccountSecurity),
       },
@@ -59,22 +59,23 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'klijenti' },
       {
         path: 'klijenti',
-        title: 'Maluvufy Pay — klijenti',
+        title: 'Maluvufy Pay - klijenti',
         loadComponent: () => import('./features/admin-portal/clients/clients').then((m) => m.Clients),
       },
       {
         path: 'plugini',
-        title: 'Maluvufy Pay — plugin-ovi',
+        title: 'Maluvufy Pay - plugin-ovi',
         loadComponent: () => import('./features/admin-portal/plugins/plugins').then((m) => m.Plugins),
       },
-      {
-        path: 'audit',
-        title: 'Maluvufy Pay — audit log',
-        loadComponent: () => import('./features/admin-portal/audit/audit').then((m) => m.Audit),
-      },
+      // Audit log je privremeno sakriven do KO: otkomentarisati rutu i link u admin-layout.ts
+      // {
+      //   path: 'audit',
+      //   title: 'Maluvufy Pay - audit log',
+      //   loadComponent: () => import('./features/admin-portal/audit/audit').then((m) => m.Audit),
+      // },
       {
         path: 'bezbednost',
-        title: 'Maluvufy Pay — bezbednost naloga',
+        title: 'Maluvufy Pay - bezbednost naloga',
         loadComponent: () =>
           import('./features/auth/account-security/account-security').then((m) => m.AccountSecurity),
       },

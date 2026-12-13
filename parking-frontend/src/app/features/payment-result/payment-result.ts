@@ -57,8 +57,8 @@ export class PaymentResult implements OnInit {
   protected readonly redirectHint = computed(() => {
     if (this.view() !== 'pending') return null;
     const hint = (this.status() ?? this.ishod() ?? '').toLowerCase();
-    if (['failed', 'neuspeh', 'expired'].includes(hint)) return 'PSP je prijavio da plaćanje nije uspelo.';
-    if (['error', 'greska'].includes(hint)) return 'PSP je prijavio grešku u obradi plaćanja.';
+    if (['failed', 'neuspeh', 'expired'].includes(hint)) return 'Plaćanje nije uspelo.';
+    if (['error', 'greska'].includes(hint)) return 'Došlo je do greške u obradi plaćanja.';
     return null;
   });
 

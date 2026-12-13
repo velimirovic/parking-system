@@ -32,30 +32,6 @@
   line-height: 1.6;
   color: var(--text-2);
 }
-.facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--navy);
-}
-.fact {
-  padding: 20px 20px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.fact:first-child {
-  padding-left: 0;
-}
-.fact + .fact {
-  border-left: 1px solid var(--line);
-}
-.fact-v {
-  font-size: 22px;
-}
-.fact-l {
-  font-size: 13px;
-  color: var(--text-2);
-}
 .side {
   flex: 1 1 520px;
   min-width: 0;
@@ -142,4 +118,10 @@
   .hero-title {
     font-size: 36px;
   }
+}
+
+.demo {
+  margin-top: 12px;
+  line-height: 1.7;
+  word-break: break-word;
 }

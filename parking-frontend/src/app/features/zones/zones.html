@@ -1,11 +1,11 @@
 <main class="page">
   <div class="page-head">
     <div class="page-title">
-      <span class="lbl">Beograd · {{ zones().length }} zone · {{ locationCount() }} lokacija</span>
+      <span class="lbl">Novi Sad · {{ zones().length }} zone · {{ locationCount() }} lokacija</span>
       <h1>Zone i pravila parkiranja</h1>
     </div>
     <label class="search">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4F5A6E" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4b5e60" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       <input aria-label="Pretraga zona" placeholder="Pretraži zonu ili ulicu" [value]="query()"
              (input)="query.set($any($event.target).value)" />
     </label>
@@ -99,7 +99,7 @@
         </div>
 
         <div class="alert info">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2950A8" stroke-width="1.8" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f7a80" stroke-width="1.8" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
           <span>
             Sesija ne može trajati van radnog vremena naplate.
             @if (z.extensionAllowed) {

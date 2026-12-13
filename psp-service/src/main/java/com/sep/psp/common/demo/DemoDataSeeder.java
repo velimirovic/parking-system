@@ -89,7 +89,7 @@ public class DemoDataSeeder implements ApplicationRunner {
 
         Merchant parking = merchant("Maluvufy Parking d.o.o.", 200, MerchantStatus.ACTIVE,
                 properties.parkingApiKey(), properties.parkingWebhookSecret(),
-                "http://parking-service:8081/psp/callback",
+                "http://parking-service:8081/psp/webhook",
                 "http://localhost:4200/placanje/uspeh",
                 "http://localhost:4200/placanje/neuspeh",
                 "http://localhost:4200/placanje/greska");

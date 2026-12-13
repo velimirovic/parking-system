@@ -13,7 +13,7 @@
               <div class="state-text">
                 <h1 class="state-title">Potvrđujemo plaćanje</h1>
                 <p class="state-lead">
-                  Čekamo konačnu potvrdu od PSP-a. Možete zatvoriti stranicu — status ćemo uskladiti automatski.
+                  Čekamo konačnu potvrdu plaćanja. Možete zatvoriti stranicu — status ćemo uskladiti automatski.
                 </p>
                 @if (redirectHint()) {
                   <p class="state-lead hint">{{ redirectHint() }} Sesija se ne aktivira dok ne stigne konačna potvrda.</p>
@@ -109,11 +109,10 @@
         <div class="p">
           <i [class.done]="view() === 'success' || view() === 'refund'"
              [class.cur]="view() === 'pending' || view() === 'error'" [class.bad]="view() === 'failed'">{{ view() === 'success' || view() === 'refund' ? '✓' : '2' }}</i>
-          Potvrda transakcije od PSP-a
+          Potvrda plaćanja
         </div>
         <div class="p"><i [class.done]="view() === 'success'" [class.bad]="view() === 'refund'">{{ view() === 'success' ? '✓' : '3' }}</i>Aktivacija parking sesije</div>
         <p class="note flow-note">
-          Status sesije zavisi isključivo od potvrde koju PSP šalje sistemu, a ne od ove stranice.
           @if (polling()) { Stranica se osvežava automatski. }
         </p>
       </div>

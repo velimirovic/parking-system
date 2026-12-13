@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
-import { Plugin, SystemStatus } from '../../../core/models';
+import { Plugin } from '../../../core/models';
 import { AdminApiService } from '../../../core/services/admin-api.service';
-import { dateTime, errorMessage } from '../../../shared/format';
+import { errorMessage } from '../../../shared/format';
 import { AdminCounts } from '../admin-counts';
 
 /**
@@ -18,14 +18,12 @@ export class Plugins {
   private readonly counts = inject(AdminCounts);
 
   protected readonly plugins = signal<Plugin[]>([]);
-  protected readonly system = signal<SystemStatus | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
-  protected readonly showForm = signal(false);
+  protected readonly formError = signal<string | null>(null);
   protected readonly busy = signal<string | null>(null);
   protected readonly form = signal({ code: '', displayName: '', pluginBaseUrl: 'http://', supportsRefund: true });
-  protected readonly dateTime = dateTime;
 
   constructor() {
     this.load();
@@ -64,16 +62,15 @@ export class Plugins {
   protected async register(event: Event) {
     event.preventDefault();
     this.busy.set('new');
-    this.error.set(null);
+    this.formError.set(null);
     try {
       const created = await this.api.registerPlugin({ ...this.form(), code: this.form().code.trim().toUpperCase() });
       this.plugins.update((list) => [...list, created]);
       this.counts.plugins.set(this.plugins().length);
-      this.showForm.set(false);
       this.form.set({ code: '', displayName: '', pluginBaseUrl: 'http://', supportsRefund: true });
       this.flash(`Metoda ${created.code} je registrovana.`);
     } catch (e) {
-      this.error.set(errorMessage(e));
+      this.formError.set(errorMessage(e));
     } finally {
       this.busy.set(null);
     }
@@ -97,9 +94,8 @@ export class Plugins {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const [plugins, system] = await Promise.all([this.api.plugins(), this.api.system()]);
+      const plugins = await this.api.plugins();
       this.plugins.set(plugins);
-      this.system.set(system);
       this.counts.plugins.set(plugins.length);
     } catch (e) {
       this.error.set(errorMessage(e));

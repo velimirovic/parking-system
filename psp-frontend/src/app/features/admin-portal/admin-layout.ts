@@ -20,9 +20,11 @@ import { AdminCounts } from './admin-counts';
           <a class="sn" routerLink="plugini" routerLinkActive="on">
             Plugin-ovi<span class="mono" style="font-size: 12px">{{ counts.plugins() ?? '' }}</span>
           </a>
+          <!-- Audit log je privremeno sakriven do KO (vidi app.routes.ts):
           <a class="sn" routerLink="audit" routerLinkActive="on">
             Audit log<span class="mono" style="font-size: 12px">{{ counts.audit() ?? '' }}</span>
           </a>
+          -->
           <a class="sn" routerLink="bezbednost" routerLinkActive="on">Bezbednost naloga</a>
         </nav>
         <div class="side-user">

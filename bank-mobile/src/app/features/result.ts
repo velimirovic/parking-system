@@ -10,7 +10,7 @@ import { PaymentFlow } from '../core/payment-flow';
   template: `
     <div class="screen">
       <header class="bar">
-        <span class="logo" aria-hidden="true">B</span>
+        <span class="wordmark" style="color: #ffffff; font-size: 17px">Maluvufy <em>Bank</em></span>
         <h1>Rezultat plaćanja</h1>
       </header>
       @if (flow.result(); as r) {

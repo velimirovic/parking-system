@@ -44,7 +44,7 @@ const ACTOR_LABELS: Record<StatusLogEntry['actor'], string> = {
 const STATUS_COLORS: Record<SessionStatus, string> = {
   PENDING_PAYMENT: '#8A5300',
   ACTIVE: '#1F6B46',
-  EXPIRED: '#38455C',
+  EXPIRED: '#34494b',
   CANCELLED: '#A4281F',
 };
 
@@ -130,7 +130,7 @@ export class History implements OnInit {
   }
 
   protected eventColor(e: StatusLogEntry): string {
-    if (e.event === 'PAYMENT_INITIATED' || e.event === 'REFUND_REQUIRED') return '#2950A8';
+    if (e.event === 'PAYMENT_INITIATED' || e.event === 'REFUND_REQUIRED') return '#1f7a80';
     return STATUS_COLORS[e.toStatus];
   }
 

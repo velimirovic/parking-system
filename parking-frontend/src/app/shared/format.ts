@@ -69,7 +69,7 @@ export function monthLabel(month: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** Tekuci mesec u formatu GGGG-MM (po lokalnom vremenu Beograda). */
+/** Tekuci mesec u formatu GGGG-MM (po lokalnom vremenu Novog Sada). */
 export function currentMonth(): string {
   const parts = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', timeZone: ZONE }).format(
     new Date(),

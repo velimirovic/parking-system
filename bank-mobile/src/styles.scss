@@ -1,20 +1,20 @@
-/* SEP Banka - mobilna aplikacija (iste boje kao stranica banke, bank-frontend) */
+/* Maluvufy Bank - mobilna aplikacija (iste boje kao stranica banke, bank-frontend) */
 
 :root {
-  --navy: #13264a;
-  --navy-hover: #1d3460;
-  --navy-line: #2c406a;
-  --navy-muted: #bac5da;
+  --navy: #4a2f7a;
+  --navy-hover: #5e3f96;
+  --navy-line: #62498f;
+  --navy-muted: #d3c8e8;
   --bg: #f3eee4;
   --surface: #ffffff;
   --surface-alt: #f7f3ea;
   --line: #b9ae96;
   --line-soft: #dcd2bd;
   --line-input: #857b66;
-  --text: #13264a;
-  --text-2: #38455c;
-  --text-3: #4f5a6e;
-  --accent: #2950a8;
+  --text: #1d1330;
+  --text-2: #3d3354;
+  --text-3: #54496b;
+  --accent: #6a46b5;
   --ok: #1f6b46;
   --ok-bg: #eaf3ee;
   --warn: #8a5300;
@@ -25,6 +25,23 @@
   --disabled: #9a9ea5;
   --font: 'IBM Plex Sans', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', monospace;
+}
+
+/* ---------- naziv aplikacije ---------- */
+.wordmark {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.wordmark em {
+  font-style: normal;
+  color: #cdb8f7;
+}
+.wordmark.on-light em {
+  color: #6a46b5;
 }
 
 * {
@@ -86,7 +103,7 @@ textarea {
 }
 .bar h1 {
   margin: 0;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
   flex: 1;
 }

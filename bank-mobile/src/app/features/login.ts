@@ -9,8 +9,7 @@ import { Session } from '../core/session';
   template: `
     <div class="screen">
       <header class="bar">
-        <span class="logo" aria-hidden="true">B</span>
-        <h1>SEP Banka</h1>
+        <h1><span class="wordmark" style="color: #ffffff">Maluvufy <em>Bank</em></span></h1>
       </header>
       <form class="body" (submit)="$event.preventDefault(); submit()" novalidate>
         <div class="hero">

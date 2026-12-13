@@ -106,7 +106,7 @@ import { Logo } from './logo';
       min-width: 220px;
       background: var(--surface);
       border: 1px solid var(--navy);
-      box-shadow: 0 10px 24px rgba(19, 38, 74, 0.12);
+      box-shadow: 0 10px 24px rgba(19, 90, 94, 0.12);
       display: flex;
       flex-direction: column;
       padding: 12px 0 0;

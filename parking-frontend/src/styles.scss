@@ -1,19 +1,19 @@
-/* SEP Parking - zajednicki stilovi (izvor: SEP_Dizajn/parking P01-P08, Main.dc.html) */
+/* Maluvufy Parking - zajednicki stilovi (izvor: SEP_Dizajn/parking P01-P08, Main.dc.html) */
 
 :root {
-  --navy: #13264a;
-  --navy-hover: #1d3460;
-  --navy-muted: #bac5da;
+  --navy: #135a5e;
+  --navy-hover: #1b7075;
+  --navy-muted: #b7d4d5;
   --bg: #f3eee4;
   --surface: #ffffff;
   --surface-alt: #f7f3ea;
   --line: #b9ae96;
   --line-soft: #dcd2bd;
   --line-input: #857b66;
-  --text: #13264a;
-  --text-2: #38455c;
-  --text-3: #4f5a6e;
-  --accent: #2950a8;
+  --text: #10292b;
+  --text-2: #34494b;
+  --text-3: #4b5e60;
+  --accent: #1f7a80;
   --ok: #1f6b46;
   --ok-bg: #eaf3ee;
   --warn: #8a5300;
@@ -22,11 +22,28 @@
   --err: #a4281f;
   --err-bg: #f9ecea;
   --err-line: #d99a93;
-  --info-bg: #edf0f7;
-  --info-line: #b7c3e0;
+  --info-bg: #ebf4f4;
+  --info-line: #b3d3d4;
   --neutral-bg: #e4dccb;
   --font: 'IBM Plex Sans', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', monospace;
+}
+
+/* ---------- naziv aplikacije ---------- */
+.wordmark {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.wordmark em {
+  font-style: normal;
+  color: #7fd6d0;
+}
+.wordmark.on-light em {
+  color: #1f7a80;
 }
 
 * {
@@ -390,7 +407,7 @@ table.grid tr:last-child td {
 .alert.info {
   background: var(--info-bg);
   border-color: var(--info-line);
-  color: #1d3460;
+  color: #1b7075;
 }
 
 /* ---------- izbor (zona, vozilo, trajanje) ---------- */

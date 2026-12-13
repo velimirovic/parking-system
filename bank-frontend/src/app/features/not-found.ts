@@ -6,7 +6,7 @@ import { Component } from '@angular/core';
     <div class="bk">
       <header class="bk-top">
         <div class="bk-top-in">
-          <span class="bk-brand"><span class="bk-logo">B</span><span style="font-weight: 600">SEP Banka</span></span>
+          <span class="bk-brand"><span class="wordmark" style="color: #ffffff">Maluvufy <em>Bank</em></span></span>
         </div>
       </header>
       <main class="bk-main">

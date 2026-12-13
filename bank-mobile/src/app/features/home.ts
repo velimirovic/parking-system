@@ -12,7 +12,7 @@ import { Session } from '../core/session';
   template: `
     <div class="screen">
       <header class="bar">
-        <span class="logo" aria-hidden="true">B</span>
+        <span class="wordmark" style="color: #ffffff; font-size: 17px">Maluvufy <em>Bank</em></span>
         <h1>{{ session.current()?.fullName }}</h1>
         <button type="button" class="link" (click)="logout()">Odjava</button>
       </header>
