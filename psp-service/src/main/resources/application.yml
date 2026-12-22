@@ -67,6 +67,12 @@ app:
     # HMAC kljuc PSP Core <-> plugin servisi. Vrednost ispod je SAMO za lokalni razvoj.
     plugin-shared-secret: ${PLUGIN_SHARED_SECRET:dev-only-plugin-secret-change-me-0123456789}
     plugin-timeout-millis: 10000
+    # Core sam proverava status kod plugin-a za PENDING transakcije bez rezultata (starije od min-age, najvise
+    # jednom u recheck), a INIT transakcije posle roka checkout-a zatvara kao EXPIRED
+    status-check:
+      interval-millis: 20000
+      min-age-seconds: 60
+      recheck-seconds: 60
 
   bootstrap:
     # Prvi super admin se kreira pri pokretanju ako ne postoji; lozinka se menja pri prvoj prijavi

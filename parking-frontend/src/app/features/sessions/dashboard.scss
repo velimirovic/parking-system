@@ -108,3 +108,11 @@
   font-size: 13px;
   font-weight: 500;
 }
+.ext-pending {
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--warn);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+}

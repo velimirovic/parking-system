@@ -29,6 +29,21 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
     @Query("select t from PaymentTransaction t where t.merchantOrderId = :merchantOrderId")
     Optional<PaymentTransaction> lockByMerchantOrderId(@Param("merchantOrderId") String merchantOrderId);
 
+    /** Produzenja sesije koja jos nemaju konacan status (najvise jedno, ux_payment_open_extension). */
+    @Query("""
+            select t from PaymentTransaction t
+            where t.session.id = :sessionId and t.purpose = :purpose and t.status in :openStatuses
+            order by t.createdAt desc
+            """)
+    List<PaymentTransaction> findOpenBySession(@Param("sessionId") UUID sessionId,
+                                               @Param("purpose") TransactionPurpose purpose,
+                                               @Param("openStatuses") Collection<TransactionStatus> openStatuses);
+
+    default List<PaymentTransaction> findOpenExtensions(UUID sessionId) {
+        return findOpenBySession(sessionId, TransactionPurpose.EXTENSION,
+                List.of(TransactionStatus.INIT, TransactionStatus.PENDING));
+    }
+
     @Query("select t from PaymentTransaction t where t.session.id in :sessionIds order by t.createdAt asc")
     List<PaymentTransaction> findBySessionIds(@Param("sessionIds") Collection<UUID> sessionIds);
 

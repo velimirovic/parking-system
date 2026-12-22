@@ -119,3 +119,9 @@ Tok, format QR koda (NBS IPS), kurs u realnom vremenu i mobilna aplikacija su op
 [docs/qr-payment.md](docs/qr-payment.md). Najkraća proba: `python scripts/psp_merchant.py init --amount 12.50 --currency EUR`,
 otvoriti `redirect_url`, izabrati „IPS QR kod” i skenirati kod u aplikaciji http://localhost:4203 (`petar` / `Kupac-2026!`).
 Ceo tok bez pregledača: `python scripts/qr_payment_e2e.py`.
+
+### Produženje sesije i specijalni slučajevi
+
+Produženje aktivne sesije (pregled → „Produži”), pravilo za potvrdu koja stigne posle isteka parkinga i
+mehanizmi za svih 8 specijalnih slučajeva su opisani u [docs/special-cases.md](docs/special-cases.md).
+Provera na pokrenutom sistemu: `py -3.13 scripts/special_cases_e2e.py`.

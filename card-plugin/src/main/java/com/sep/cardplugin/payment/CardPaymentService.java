@@ -144,17 +144,32 @@ public class CardPaymentService {
 
     // ---------------------------------------------------------------- plugin -> Core
 
-    private void forward(UUID transactionId) {
-        CardPayment p = repository.findByTransactionId(transactionId).orElse(null);
-        if (p == null || !p.isFinal() || p.getCoreNotifiedAt() != null) {
-            return;
-        }
-        String coreStatus = switch (p.getStatus()) {
+    /**
+     * Status placanja za PSP Core (GET /payments/{id}): Core ga trazi kada rezultat nije stigao na vreme
+     * (npr. Core ili plugin nisu bili dostupni). Otvoreno placanje se javlja kao PENDING.
+     */
+    public Optional<PaymentResult> status(UUID transactionId) {
+        return repository.findByTransactionId(transactionId).map(p -> new PaymentResult(p.getTransactionId(),
+                p.isFinal() ? coreStatus(p) : "PENDING", p.getAmount(), p.getCurrency(), p.getStan(),
+                p.getPspTimestamp(), p.getGlobalTransactionId(), p.getAcquirerTimestamp(), p.getResponseCode()));
+    }
+
+    private static String coreStatus(CardPayment p) {
+        return switch (p.getStatus()) {
             case "APPROVED" -> "SUCCESS";
             case "EXPIRED" -> "EXPIRED";
             case "ERROR" -> "ERROR";
             default -> "FAILED";
         };
+    }
+
+
+    private void forward(UUID transactionId) {
+        CardPayment p = repository.findByTransactionId(transactionId).orElse(null);
+        if (p == null || !p.isFinal() || p.getCoreNotifiedAt() != null) {
+            return;
+        }
+        String coreStatus = coreStatus(p);
         boolean ok = false;
         try {
             int code = clients.sendResult(new PaymentResult(p.getTransactionId(), coreStatus, p.getAmount(),

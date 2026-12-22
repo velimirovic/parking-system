@@ -3,6 +3,8 @@ package com.sep.cardplugin.payment;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -15,8 +17,10 @@ import com.sep.cardplugin.payment.CardPaymentService.UnknownPaymentException;
 import com.sep.cardplugin.payment.Dtos.BankStatus;
 import com.sep.cardplugin.payment.Dtos.InitiateRequest;
 import com.sep.cardplugin.payment.Dtos.InitiateResponse;
+import com.sep.cardplugin.payment.Dtos.PaymentResult;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
@@ -42,6 +46,17 @@ public class CardPluginController {
         } catch (BankUnavailableException e) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "BANK_UNAVAILABLE", "Banka trenutno nije dostupna");
         }
+    }
+
+    /**
+     * Ugovor plugin-a: PSP Core proverava status placanja kada rezultat nije stigao (specijalni slucaj 2).
+     * Zahtev je potpisan istim HMAC kljucem kao otvaranje placanja (telo je prazno).
+     */
+    @GetMapping("/payments/{transactionId}")
+    public PaymentResult status(@PathVariable UUID transactionId, HttpServletRequest request) {
+        SignedRequests.verify(request, properties.pspSharedSecret(), "X-Psp-Timestamp", "X-Psp-Signature",
+                "/payments/" + transactionId, "", properties.maxClockSkewSeconds());
+        return service.status(transactionId).orElseThrow(() -> ApiException.notFound("Placanje ne postoji"));
     }
 
     /** Banka javlja rezultat placanja (status, STAN, GLOBAL_TRANSACTION_ID, ACQUIRER_TIMESTAMP). */

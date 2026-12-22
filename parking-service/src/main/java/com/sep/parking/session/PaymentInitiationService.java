@@ -7,6 +7,7 @@ import com.sep.parking.payment.PspTransaction;
 import com.sep.parking.session.SessionDtos.CreateSessionResponse;
 import com.sep.parking.transaction.PaymentTransaction;
 import com.sep.parking.transaction.PaymentTransactionRepository;
+import com.sep.parking.transaction.TransactionPurpose;
 import com.sep.parking.transaction.TransactionStatus;
 import java.time.Clock;
 import java.util.UUID;
@@ -89,7 +90,10 @@ public class PaymentInitiationService {
 
         final PspTransaction accepted = result;
         return tx.execute(s -> {
-            PaymentTransaction t = load(transactionId);
+            // zakljucavanje reda: dva istovremena zahteva sa istim requestId (dvostruki klik) oba stignu do PSP-a
+            // (PSP je idempotentan), a ovde drugi ceka prvog i vraca njegov rezultat umesto CONCURRENT_UPDATE
+            PaymentTransaction t = transactions.lockByMerchantOrderId(data.merchantOrderId()).orElseThrow();
+            t.getSession().getStatus();
             if (!t.getStatus().isOpen() || t.getRedirectUrl() != null) {
                 return response(t); // paralelni zahtev je vec upisao rezultat
             }
@@ -120,7 +124,11 @@ public class PaymentInitiationService {
         t.setStatus(status);
         t.setFailureReason(reason.length() > 200 ? reason.substring(0, 200) : reason);
         ParkingSession session = t.getSession();
-        if (session.getStatus() == SessionStatus.PENDING_PAYMENT) {
+        if (t.getPurpose() == TransactionPurpose.EXTENSION) {
+            // neuspelo produzenje ne dira aktivnu sesiju
+            audit.record(session, session.getStatus(), t.getId(), "EXTENSION_INIT_REJECTED",
+                    "Produženje: " + reason + " — plaćeno vreme ostaje nepromenjeno", StatusActor.PSP);
+        } else if (session.getStatus() == SessionStatus.PENDING_PAYMENT) {
             SessionStatus from = session.getStatus();
             session.setStatus(SessionStatus.CANCELLED);
             session.setClosedAt(clock.instant());
@@ -130,7 +138,9 @@ public class PaymentInitiationService {
 
     private static String description(PaymentTransaction t) {
         ParkingSession s = t.getSession();
-        String text = "Parking · " + s.getZone().getName() + " · " + s.getPlate() + " · " + t.getDurationMinutes() + " min";
+        String text = (t.getPurpose() == TransactionPurpose.EXTENSION ? "Produženje parkinga · " : "Parking · ")
+                + s.getZone().getName() + " · " + s.getPlate() + " · "
+                + (t.getPurpose() == TransactionPurpose.EXTENSION ? "+" : "") + t.getDurationMinutes() + " min";
         return text.length() > 200 ? text.substring(0, 200) : text;
     }
 

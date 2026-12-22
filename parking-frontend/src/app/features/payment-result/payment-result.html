@@ -27,7 +27,7 @@
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
               </div>
               <div class="state-text">
-                <h1 class="state-title">Parking je aktivan do <span class="mono">{{ time(order()?.session?.endsAt) }}</span></h1>
+                <h1 class="state-title">{{ isExtension() ? 'Parking je produžen do' : 'Parking je aktivan do' }} <span class="mono">{{ time(order()?.session?.endsAt) }}</span></h1>
                 <p class="state-lead">
                   Plaćanje je potvrđeno. Obavestićemo vas {{ auth.user()?.notifyBeforeMinutes ?? 5 }} minuta pre isteka.
                 </p>
@@ -40,8 +40,16 @@
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
               </div>
               <div class="state-text">
-                <h1 class="state-title">Plaćanje nije uspelo</h1>
-                <p class="state-lead">Transakcija nije izvršena i ništa nije naplaćeno. Parking sesija nije aktivirana.</p>
+                @if (isExtension()) {
+                  <h1 class="state-title">Plaćanje produženja nije uspelo</h1>
+                  <p class="state-lead">
+                    Ništa nije naplaćeno. Već plaćeno vreme je ostalo nepromenjeno
+                    @if (order()?.session?.status === 'ACTIVE') { — parking važi do <span class="mono">{{ time(order()?.session?.endsAt) }}</span> }.
+                  </p>
+                } @else {
+                  <h1 class="state-title">Plaćanje nije uspelo</h1>
+                  <p class="state-lead">Transakcija nije izvršena i ništa nije naplaćeno. Parking sesija nije aktivirana.</p>
+                }
               </div>
             </div>
           }
@@ -51,7 +59,7 @@
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>
               </div>
               <div class="state-text">
-                <h1 class="state-title">Plaćanje je primljeno, ali sesija nije aktivirana</h1>
+                <h1 class="state-title">{{ isExtension() ? 'Plaćanje je primljeno, ali parking nije produžen' : 'Plaćanje je primljeno, ali sesija nije aktivirana' }}</h1>
                 <p class="state-lead">
                   {{ order()?.refundReason ?? 'Sesiju nije bilo moguće aktivirati.' }}
                   Iznos se vraća istim načinom plaćanja.
@@ -92,7 +100,7 @@
         }
 
         <div class="actions">
-          @if (view() === 'failed') {
+          @if (view() === 'failed' && !isExtension()) {
             <a class="btn lg-h grow" routerLink="/nova-sesija" [queryParams]="retryParams()">Pokušaj ponovo</a>
             <a class="btn outline lg-h grow" routerLink="/pregled">Na pregled</a>
           } @else {
@@ -111,7 +119,7 @@
              [class.cur]="view() === 'pending' || view() === 'error'" [class.bad]="view() === 'failed'">{{ view() === 'success' || view() === 'refund' ? '✓' : '2' }}</i>
           Potvrda plaćanja
         </div>
-        <div class="p"><i [class.done]="view() === 'success'" [class.bad]="view() === 'refund'">{{ view() === 'success' ? '✓' : '3' }}</i>Aktivacija parking sesije</div>
+        <div class="p"><i [class.done]="view() === 'success'" [class.bad]="view() === 'refund'">{{ view() === 'success' ? '✓' : '3' }}</i>{{ isExtension() ? 'Produženje parking sesije' : 'Aktivacija parking sesije' }}</div>
         <p class="note flow-note">
           @if (polling()) { Stranica se osvežava automatski. }
         </p>

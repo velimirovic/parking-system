@@ -47,11 +47,15 @@ export class PaymentResult implements OnInit {
     const s = o.session.status;
     if (o.refundStatus) return 'refund';
     if (o.paymentStatus === 'SUCCESS' && s === 'ACTIVE') return 'success';
+    // neuspelo produzenje ne otkazuje sesiju, pa se gleda samo status placanja
+    if (o.purpose === 'EXTENSION' && ['FAILED', 'EXPIRED'].includes(o.paymentStatus)) return 'failed';
     if (s === 'EXPIRED' && o.paymentStatus === 'SUCCESS') return 'success';
     if (o.paymentStatus === 'ERROR') return 'error';
     if (o.paymentStatus === 'FAILED' || o.paymentStatus === 'EXPIRED' || s === 'CANCELLED') return 'failed';
     return 'pending';
   });
+
+  protected readonly isExtension = computed(() => this.order()?.purpose === 'EXTENSION');
 
   /** PSP je preusmerio na FAILED/ERROR URL, a konacna potvrda jos nije stigla. */
   protected readonly redirectHint = computed(() => {
