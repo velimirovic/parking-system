@@ -18,6 +18,8 @@ checkout PSP-a. Sesija se aktivira **isključivo** posle potvrde uspešnog plać
 | `session_status_log` | nepromenljiv trag svih promena statusa sesije (ko, kada, zašto, koja transakcija) |
 
 Statusi sesije: `PENDING_PAYMENT → ACTIVE → EXPIRED`, odnosno `PENDING_PAYMENT → CANCELLED`.
+Produženje ne menja status dok se ne potvrdi plaćanje; plaćanje produženja odobreno pre isteka, a potvrđeno posle
+njega, vraća sesiju `EXPIRED → ACTIVE` ([special-cases.md](special-cases.md), slučaj 7).
 Statusi transakcije prate PSP: `INIT, PENDING, SUCCESS, FAILED, ERROR, EXPIRED` (+ `REFUNDED`).
 
 ## Pravila zone i obračun cene
@@ -72,6 +74,8 @@ Greške su RFC 9457 `ProblemDetail` sa poljima `code` i `detail` (i `fields` za 
 | `GET /sessions/{id}` | sesija sa transakcijama i tragom statusa |
 | `GET /sessions/orders/{merchantOrderId}` | stanje naloga za stranicu statusa plaćanja |
 | `POST /sessions/orders/{merchantOrderId}/sync` | odmah proverava konačan status naloga na PSP-u i vraća ažurno stanje |
+| `POST /sessions/{id}/extensions/quote` | obračun produženja i provera pravila (ništa ne kreira) |
+| `POST /sessions/{id}/extensions` | nalog za produženje + inicijalizacija transakcije na PSP-u, vraća `redirectUrl` |
 | `POST /psp/webhook` | potvrda plaćanja od PSP-a (javno, HMAC potpis) |
 | `GET /history?month=2026-11&vehicleId=&status=&page=&size=` | istorija sa zbirnim podacima |
 | `GET /history/payments?limit=5` | poslednja plaćanja |

@@ -1,5 +1,6 @@
 package com.sep.parking.session;
 
+import com.sep.parking.extension.ExtensionApplier;
 import com.sep.parking.transaction.PaymentTransaction;
 import com.sep.parking.transaction.PaymentTransactionRepository;
 import com.sep.parking.transaction.RefundStatus;
@@ -28,6 +29,9 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>prvi konacan status pobedjuje; ponovljena potvrda istog ishoda se ignorise (idempotentnost).</li>
  * </ul>
  * Red transakcije se zakljucava, pa webhook i provera statusa ne mogu istovremeno obraditi isti nalog.
+ *
+ * <p>Placanje produzenja ne aktivira i ne otkazuje sesiju: uspeh produzava vreme isteka
+ * ({@link ExtensionApplier}), a neuspeh ostavlja vec placeno vreme nepromenjenim.
  */
 @Service
 public class PaymentOutcomeService {
@@ -37,13 +41,15 @@ public class PaymentOutcomeService {
     private final PaymentTransactionRepository transactions;
     private final ParkingSessionRepository sessions;
     private final SessionAudit audit;
+    private final ExtensionApplier extensions;
     private final Clock clock;
 
     public PaymentOutcomeService(PaymentTransactionRepository transactions, ParkingSessionRepository sessions,
-                                 SessionAudit audit, Clock clock) {
+                                 SessionAudit audit, ExtensionApplier extensions, Clock clock) {
         this.transactions = transactions;
         this.sessions = sessions;
         this.audit = audit;
+        this.extensions = extensions;
         this.clock = clock;
     }
 
@@ -88,8 +94,12 @@ public class PaymentOutcomeService {
             boolean charged = result.status() == TransactionStatus.SUCCESS;
             tx.setStatus(TransactionStatus.ERROR);
             tx.setFailureReason("Iznos ili valuta se ne poklapaju sa nalogom");
-            cancel(session, tx, "PAYMENT_AMOUNT_MISMATCH",
-                    "PSP je javio " + result.amount() + " " + result.currency() + " · " + source, actor, now);
+            String note = "PSP je javio " + result.amount() + " " + result.currency() + " · " + source;
+            if (tx.getPurpose() == TransactionPurpose.EXTENSION) {
+                extensions.recordFailure(tx, "EXTENSION_AMOUNT_MISMATCH", "Produženje: " + note, actor);
+            } else {
+                cancel(session, tx, "PAYMENT_AMOUNT_MISMATCH", note, actor, now);
+            }
             if (charged) {
                 requestRefund(tx, session, "Naplaćen iznos se ne poklapa sa nalogom", actor, source);
                 return PaymentOutcome.REFUND_REQUIRED;
@@ -101,9 +111,14 @@ public class PaymentOutcomeService {
         if (result.status() != TransactionStatus.SUCCESS) {
             tx.setStatus(result.status());
             tx.setFailureReason(failureText(result.status()));
+            log.info("Nalog {} zavrsen bez placanja ({})", merchantOrderId, result.status());
+            if (tx.getPurpose() == TransactionPurpose.EXTENSION) {
+                extensions.recordFailure(tx, "EXTENSION_PAYMENT_" + result.status().name(),
+                        "Produženje: " + failureText(result.status()) + " · " + source, actor);
+                return PaymentOutcome.EXTENSION_FAILED;
+            }
             cancel(session, tx, "PAYMENT_" + result.status().name(), failureText(result.status()) + " · " + source,
                     actor, now);
-            log.info("Nalog {} zavrsen bez placanja ({})", merchantOrderId, result.status());
             return PaymentOutcome.CANCELLED;
         }
 
@@ -111,10 +126,12 @@ public class PaymentOutcomeService {
         tx.setStatus(TransactionStatus.SUCCESS);
         tx.setConfirmedAt(confirmationTime(tx, result, now));
         if (tx.getPurpose() == TransactionPurpose.EXTENSION) {
-            // produzenje (novo vreme isteka) primenjuje modul produzenja
-            audit.record(session, session.getStatus(), tx.getId(), "EXTENSION_PAYMENT_CONFIRMED",
-                    "Plaćanje produženja potvrđeno · " + source, actor);
-            return PaymentOutcome.EXTENSION_RECORDED;
+            String refundReason = extensions.applyConfirmed(tx, actor, source, now);
+            if (refundReason != null) {
+                requestRefund(tx, session, refundReason, actor, source);
+                return PaymentOutcome.REFUND_REQUIRED;
+            }
+            return PaymentOutcome.EXTENDED;
         }
         if (session.getStatus() != SessionStatus.PENDING_PAYMENT) {
             requestRefund(tx, session, "Sesija je već zatvorena (" + session.getStatus() + ")", actor, source);

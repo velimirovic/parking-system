@@ -16,6 +16,8 @@ public enum PaymentOutcome {
     DUPLICATE,
     /** nalog ne postoji u parking sistemu */
     UNKNOWN_ORDER,
-    /** potvrda placanja produzenja - obradjuje je modul produzenja */
-    EXTENSION_RECORDED
+    /** placanje produzenja potvrdjeno, vreme isteka sesije produzeno */
+    EXTENDED,
+    /** placanje produzenja neuspesno / isteklo / greska - placeno vreme ostaje nepromenjeno */
+    EXTENSION_FAILED
 }

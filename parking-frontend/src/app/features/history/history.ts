@@ -33,6 +33,15 @@ const EVENT_LABELS: Record<string, string> = {
   ACTIVATION_CONFLICT: 'Vozilo već ima aktivnu sesiju',
   REFUND_REQUIRED: 'Čeka refundaciju',
   EXTENSION_PAYMENT_CONFIRMED: 'Plaćanje produženja potvrđeno',
+  EXTENSION_REQUESTED: 'Zatraženo produženje',
+  SESSION_EXTENDED: 'Produžena',
+  SESSION_EXTENDED_AFTER_EXPIRY: 'Produžena (plaćanje odobreno pre isteka)',
+  EXTENSION_REJECTED_LATE: 'Produženje odbijeno — plaćanje posle isteka',
+  EXTENSION_PAYMENT_FAILED: 'Produženje: plaćanje odbijeno',
+  EXTENSION_PAYMENT_EXPIRED: 'Produženje: plaćanje nije završeno na vreme',
+  EXTENSION_PAYMENT_ERROR: 'Produženje: greška u obradi plaćanja',
+  EXTENSION_AMOUNT_MISMATCH: 'Produženje: iznos se ne poklapa',
+  EXTENSION_INIT_REJECTED: 'Produženje: PSP odbio zahtev',
 };
 
 const ACTOR_LABELS: Record<StatusLogEntry['actor'], string> = {

@@ -106,6 +106,34 @@ export interface Quote {
   durations: DurationOption[];
 }
 
+export interface ExtensionQuote {
+  sessionId: string;
+  durationMinutes: number;
+  currentEndsAt: string;
+  newEndsAt: string;
+  ratePerHour: number | null;
+  amount: number | null;
+  currency: string;
+  valid: boolean;
+  maxAvailableMinutes: number;
+  extensionCount: number;
+  maxExtensions: number | null;
+  maxTotalMinutes: number | null;
+  totalMinutes: number;
+  /** do kada placanje mora biti odobreno da bi se produzenje primenilo (kraj sesije) */
+  payBy: string;
+  warning: string | null;
+  checks: RuleCheck[];
+  durations: DurationOption[];
+  pendingPayment: PaymentSummary | null;
+}
+
+export interface ExtensionRequest {
+  durationMinutes: number;
+  expectedAmount: number;
+  requestId: string;
+}
+
 export interface QuoteRequest {
   zoneId: number;
   vehicleId: string | null;

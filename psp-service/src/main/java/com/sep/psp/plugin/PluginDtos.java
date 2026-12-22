@@ -44,4 +44,20 @@ public final class PluginDtos {
             return "PENDING".equals(status) && redirectUrl != null && !redirectUrl.isBlank();
         }
     }
+
+    /**
+     * Rezultat placanja koji plugin javlja Core-u (POST /internal/plugins/{code}/results) ili vraca na proveru
+     * statusa (GET {plugin}/payments/{id}). Status PENDING znaci da placanje jos nije zavrseno.
+     */
+    public record PluginResult(
+            java.util.UUID pspTransactionId,
+            String status,
+            java.math.BigDecimal amount,
+            String currency,
+            String stan,
+            java.time.Instant pspTimestamp,
+            String globalTransactionId,
+            java.time.Instant acquirerTimestamp,
+            String responseCode) {
+    }
 }

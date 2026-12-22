@@ -5,6 +5,8 @@ import { environment } from '../../../environments/environment';
 import {
   CreateSessionRequest,
   CreateSessionResponse,
+  ExtensionQuote,
+  ExtensionRequest,
   HistoryResponse,
   OrderResponse,
   ParkingSession,
@@ -60,6 +62,19 @@ export class ParkingApi {
 
   createSession(request: CreateSessionRequest) {
     return firstValueFrom(this.http.post<CreateSessionResponse>(`${this.api}/sessions`, request));
+  }
+
+  // ---------- produzenje ----------
+  extensionQuote(sessionId: string, durationMinutes: number) {
+    return firstValueFrom(
+      this.http.post<ExtensionQuote>(`${this.api}/sessions/${sessionId}/extensions/quote`, { durationMinutes }),
+    );
+  }
+
+  extendSession(sessionId: string, request: ExtensionRequest) {
+    return firstValueFrom(
+      this.http.post<CreateSessionResponse>(`${this.api}/sessions/${sessionId}/extensions`, request),
+    );
   }
 
   currentSessions() {

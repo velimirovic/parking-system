@@ -61,6 +61,8 @@ sequenceDiagram
 | Ponovljen webhook ili provera istog konačnog statusa | ništa se ne menja (`DUPLICATE`) — prvi konačan status pobeđuje |
 | PSP ne poznaje nalog (inicijalizacija nikad nije stigla) 15 min posle kreiranja | transakcija `EXPIRED`, sesija `CANCELLED` |
 | PSP nije dostupan pri proveri | ništa se ne menja, provera se ponavlja |
+| Plaćanje **produženja** uspelo | kraj sesije se produžava; pravilo za potvrdu posle isteka je u [special-cases.md](special-cases.md) |
+| Plaćanje **produženja** neuspešno / isteklo | sesija i plaćeno vreme se ne menjaju, u tragu ostaje ishod |
 
 Vreme odobrenja se ograničava na interval [kreiranje naloga, sada], kako pogrešan sat na strani banke ili PSP-a
 ne bi pomerio period parkiranja.

@@ -1,6 +1,7 @@
 package com.sep.parking.session;
 
 import com.sep.parking.transaction.TransactionStatus;
+import jakarta.persistence.LockModeType;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
@@ -10,6 +11,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -77,6 +79,14 @@ public interface ParkingSessionRepository extends JpaRepository<ParkingSession, 
                               @Param("excludeId") UUID excludeId,
                               @Param("now") Instant now,
                               @Param("active") SessionStatus active);
+
+    /**
+     * Zakljucava red sesije do kraja DB transakcije. Serijalizuje paralelne zahteve za produzenje iste sesije
+     * i primenu potvrde produzenja (specijalni slucajevi 6 i 7).
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from ParkingSession s where s.id = :id")
+    Optional<ParkingSession> lockById(@Param("id") UUID id);
 
     @Query("select s.id from ParkingSession s where s.status = :status and s.endsAt <= :now")
     List<UUID> findIdsDue(@Param("status") SessionStatus status, @Param("now") Instant now);

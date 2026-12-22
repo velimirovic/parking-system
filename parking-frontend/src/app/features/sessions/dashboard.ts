@@ -1,5 +1,6 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ExtendDialog } from './extend-dialog';
 import { ParkingSession, PaymentRow } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
 import { ParkingApi } from '../../core/services/parking-api.service';
@@ -22,12 +23,14 @@ interface SessionCard {
   pct: number;
   expiringSoon: boolean;
   paymentOpen: boolean;
+  /** placanje produzenja je u toku (vreme isteka se menja tek posle potvrde) */
+  extensionPending: boolean;
 }
 
 /** P02 - pregled: aktivne sesije sa odbrojavanjem, nalozi koji cekaju placanje, poslednja placanja. */
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink],
+  imports: [RouterLink, ExtendDialog],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
@@ -40,6 +43,8 @@ export class Dashboard implements OnInit {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly now = signal(Date.now());
+  /** sesija za koju je otvoren dijalog produzenja */
+  protected readonly extending = signal<ParkingSession | null>(null);
 
   protected readonly today = longDate();
   protected readonly hello = greeting();
@@ -60,6 +65,10 @@ export class Dashboard implements OnInit {
           pct: Math.max(2, Math.min(100, Math.round((remainingMs / total) * 100))),
           expiringSoon: s.status === 'ACTIVE' && remainingMs <= notifyMs,
           paymentOpen: !!s.lastPayment?.redirectUrl && (expires === null || expires > now),
+          extensionPending:
+            s.status === 'ACTIVE' &&
+            s.lastPayment?.purpose === 'EXTENSION' &&
+            (s.lastPayment.status === 'INIT' || s.lastPayment.status === 'PENDING'),
         };
       })
       // sesija kojoj je isteklo vreme nestaje sa pregleda (istorija je cuva)
@@ -102,6 +111,15 @@ export class Dashboard implements OnInit {
   protected extensionsLabel(s: ParkingSession): string {
     if (!s.extensionAllowed) return 'Nije dozvoljeno';
     return `${s.extensionCount} / ${s.maxExtensions ?? '∞'}`;
+  }
+
+  protected extend(s: ParkingSession) {
+    this.extending.set(s);
+  }
+
+  protected closeExtend() {
+    this.extending.set(null);
+    this.load(false);
   }
 
   protected continuePayment(s: ParkingSession) {

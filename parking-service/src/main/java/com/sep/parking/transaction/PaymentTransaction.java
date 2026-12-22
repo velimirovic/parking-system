@@ -51,6 +51,13 @@ public class PaymentTransaction {
     @Column(name = "duration_minutes", nullable = false, updatable = false)
     private int durationMinutes;
 
+    /**
+     * Samo za produzenje: kraj sesije u trenutku kada je produzenje zatrazeno. Kupljeni period je
+     * [periodStartsAt, periodStartsAt + durationMinutes] i po njemu je izracunata cena.
+     */
+    @Column(name = "period_starts_at", updatable = false)
+    private Instant periodStartsAt;
+
     @Column(nullable = false, updatable = false)
     private BigDecimal amount;
 

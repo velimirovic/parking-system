@@ -22,7 +22,7 @@
         <span class="muted-2">{{ c.session.plate }} · {{ c.session.zoneName }} · kraj u {{ time(c.session.endsAt) }}</span>
       </div>
       @if (c.session.extensionAllowed) {
-        <button type="button" class="btn warn" disabled title="Produženje sesije biće dostupno uskoro">Produži parking</button>
+        <button type="button" class="btn warn" (click)="extend(c.session)">Produži parking</button>
       }
     </div>
   }
@@ -61,9 +61,20 @@
                 <span [class.mono]="s.extensionAllowed" [class.muted]="!s.extensionAllowed">{{ extensionsLabel(s) }}</span>
               </div>
             </div>
+            @if (c.extensionPending) {
+              <div class="ext-pending" role="status">
+                Produženje +{{ s.lastPayment?.durationMinutes }} min čeka potvrdu plaćanja. Kraj se menja tek posle potvrde.
+              </div>
+            }
             <div class="actions">
-              @if (s.extensionAllowed) {
-                <button type="button" class="btn grow" disabled title="Produženje sesije biće dostupno uskoro">Produži</button>
+              @if (c.extensionPending) {
+                @if (c.paymentOpen) {
+                  <button type="button" class="btn grow" (click)="continuePayment(s)">Nastavi plaćanje</button>
+                }
+                <a class="btn outline grow" routerLink="/placanje/status"
+                   [queryParams]="{ merchant_order_id: s.lastPayment?.merchantOrderId }">Status produženja</a>
+              } @else if (s.extensionAllowed) {
+                <button type="button" class="btn grow" (click)="extend(s)">Produži</button>
                 <a class="btn outline grow" routerLink="/istorija">Detalji</a>
               } @else {
                 <button type="button" class="btn grow" disabled>Produženje zabranjeno u zoni</button>
@@ -111,6 +122,10 @@
         </article>
       }
     </section>
+  }
+
+  @if (extending(); as s) {
+    <app-extend-dialog [session]="s" (closed)="closeExtend()" />
   }
 
   <section class="panel">

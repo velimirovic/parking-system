@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.sep.parking.extension.ExtensionApplier;
 import com.sep.parking.transaction.PaymentTransaction;
 import com.sep.parking.transaction.PaymentTransactionRepository;
 import com.sep.parking.transaction.RefundStatus;
@@ -30,7 +31,7 @@ class PaymentOutcomeServiceTest {
     private final ParkingSessionRepository sessions = mock(ParkingSessionRepository.class);
     private final SessionAudit audit = mock(SessionAudit.class);
     private final PaymentOutcomeService service = new PaymentOutcomeService(transactions, sessions, audit,
-            Clock.fixed(NOW, ZoneOffset.UTC));
+            new ExtensionApplier(sessions, audit), Clock.fixed(NOW, ZoneOffset.UTC));
 
     private ParkingSession session;
     private PaymentTransaction tx;
