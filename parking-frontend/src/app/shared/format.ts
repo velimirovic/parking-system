@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ApiProblem, PaymentPurpose, PaymentStatus, SessionStatus } from '../core/models';
+import { ApiProblem, PaymentPurpose, PaymentStatus, RefundStatus, SessionStatus } from '../core/models';
 
 const ZONE = 'Europe/Belgrade';
 const LOCALE = 'sr-Latn-RS';
@@ -128,12 +128,13 @@ export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; cls: string 
 };
 
 /** Oznaka transakcije: refundacija ima prednost nad statusom placanja. */
-export function paymentBadge(p: { status: PaymentStatus; refundStatus?: 'REQUIRED' | 'REFUNDED' | null }): {
+export function paymentBadge(p: { status: PaymentStatus; refundStatus?: RefundStatus | null }): {
   label: string;
   cls: string;
 } {
   if (p.refundStatus === 'REQUIRED') return { label: 'Čeka refundaciju', cls: 'bl' };
   if (p.refundStatus === 'REFUNDED') return { label: 'Refundirano', cls: 'bl' };
+  if (p.refundStatus === 'FAILED') return { label: 'Refundacija nije uspela', cls: 'rd' };
   return PAYMENT_STATUS[p.status];
 }
 

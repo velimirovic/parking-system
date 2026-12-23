@@ -153,7 +153,7 @@ export interface CreateSessionRequest {
 export type SessionStatus = 'PENDING_PAYMENT' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
 export type PaymentStatus = 'INIT' | 'PENDING' | 'SUCCESS' | 'FAILED' | 'ERROR' | 'EXPIRED' | 'REFUNDED';
 export type PaymentPurpose = 'PURCHASE' | 'EXTENSION';
-export type RefundStatus = 'REQUIRED' | 'REFUNDED';
+export type RefundStatus = 'REQUIRED' | 'REFUNDED' | 'FAILED';
 
 export interface CreateSessionResponse {
   sessionId: string;
@@ -182,6 +182,7 @@ export interface PaymentSummary {
   confirmedAt: string | null;
   refundStatus: RefundStatus | null;
   refundReason: string | null;
+  refundedAt: string | null;
 }
 
 export interface StatusLogEntry {
@@ -231,7 +232,30 @@ export interface OrderResponse {
   globalTransactionId: string | null;
   refundStatus: RefundStatus | null;
   refundReason: string | null;
+  refundedAt: string | null;
+  durationMinutes: number;
   session: ParkingSession;
+}
+
+/** Obavestenje o isteku parkinga. */
+export interface ParkingNotification {
+  id: string;
+  sessionId: string;
+  plate: string;
+  zoneName: string;
+  locationName: string | null;
+  sessionEndsAt: string;
+  message: string;
+  sentAt: string;
+  read: boolean;
+  /** odnosi se na trenutno vreme isteka aktivne sesije */
+  current: boolean;
+  canExtend: boolean;
+}
+
+export interface NotificationsResponse {
+  unread: number;
+  items: ParkingNotification[];
 }
 
 export interface HistorySummary {

@@ -1,8 +1,9 @@
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, DestroyRef, effect, inject, input, OnInit, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { ExtendDialog } from './extend-dialog';
 import { ParkingSession, PaymentRow } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
+import { NotificationsService } from '../../core/services/notifications.service';
 import { ParkingApi } from '../../core/services/parking-api.service';
 import {
   countdown,
@@ -36,7 +37,12 @@ interface SessionCard {
 })
 export class Dashboard implements OnInit {
   private readonly api = inject(ParkingApi);
+  private readonly router = inject(Router);
+  private readonly notifications = inject(NotificationsService);
   protected readonly auth = inject(AuthService);
+
+  /** ?produzi=<id sesije>: otvara dijalog produzenja (iz obavestenja o isteku ili posle neuspelog placanja) */
+  readonly produzi = input<string>();
 
   protected readonly sessions = signal<ParkingSession[]>([]);
   protected readonly payments = signal<PaymentRow[]>([]);
@@ -97,6 +103,14 @@ export class Dashboard implements OnInit {
     inject(DestroyRef).onDestroy(() => {
       clearInterval(tick);
       clearInterval(refresh);
+      this.notifications.extendingSession.set(null);
+    });
+    effect(() => {
+      const id = this.produzi();
+      if (!id || this.loading()) return;
+      const session = this.sessions().find((s) => s.id === id && s.status === 'ACTIVE');
+      if (session) this.extend(session);
+      this.router.navigate([], { queryParams: { produzi: null }, queryParamsHandling: 'merge', replaceUrl: true });
     });
   }
 
@@ -115,10 +129,12 @@ export class Dashboard implements OnInit {
 
   protected extend(s: ParkingSession) {
     this.extending.set(s);
+    this.notifications.extendingSession.set(s.id); // obavestenje ne iskace preko dijaloga
   }
 
   protected closeExtend() {
     this.extending.set(null);
+    this.notifications.extendingSession.set(null);
     this.load(false);
   }
 

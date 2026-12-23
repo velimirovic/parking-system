@@ -32,6 +32,9 @@ const EVENT_LABELS: Record<string, string> = {
   PAYMENT_AMOUNT_MISMATCH: 'Iznos se ne poklapa sa nalogom',
   ACTIVATION_CONFLICT: 'Vozilo već ima aktivnu sesiju',
   REFUND_REQUIRED: 'Čeka refundaciju',
+  REFUND_COMPLETED: 'Refundirano',
+  REFUND_FAILED: 'Refundacija nije uspela',
+  PAYMENT_REFUNDED: 'Uplata vraćena',
   EXTENSION_PAYMENT_CONFIRMED: 'Plaćanje produženja potvrđeno',
   EXTENSION_REQUESTED: 'Zatraženo produženje',
   SESSION_EXTENDED: 'Produžena',
@@ -43,6 +46,18 @@ const EVENT_LABELS: Record<string, string> = {
   EXTENSION_AMOUNT_MISMATCH: 'Produženje: iznos se ne poklapa',
   EXTENSION_INIT_REJECTED: 'Produženje: PSP odbio zahtev',
 };
+
+/** Dogadjaji koji ne menjaju status sesije, pa njihova boja ne prati status. */
+const NEUTRAL_EVENTS = new Set(['PAYMENT_INITIATED', 'EXTENSION_REQUESTED', 'REFUND_REQUIRED', 'REFUND_COMPLETED']);
+const FAILED_EVENTS = new Set([
+  'EXTENSION_INIT_REJECTED',
+  'EXTENSION_REJECTED_LATE',
+  'EXTENSION_PAYMENT_FAILED',
+  'EXTENSION_PAYMENT_EXPIRED',
+  'EXTENSION_PAYMENT_ERROR',
+  'EXTENSION_AMOUNT_MISMATCH',
+  'REFUND_FAILED',
+]);
 
 const ACTOR_LABELS: Record<StatusLogEntry['actor'], string> = {
   USER: 'korisnik',
@@ -139,7 +154,8 @@ export class History implements OnInit {
   }
 
   protected eventColor(e: StatusLogEntry): string {
-    if (e.event === 'PAYMENT_INITIATED' || e.event === 'REFUND_REQUIRED') return '#1f7a80';
+    if (NEUTRAL_EVENTS.has(e.event)) return '#1f7a80';
+    if (FAILED_EVENTS.has(e.event)) return '#A4281F';
     return STATUS_COLORS[e.toStatus];
   }
 

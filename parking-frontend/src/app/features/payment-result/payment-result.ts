@@ -44,18 +44,28 @@ export class PaymentResult implements OnInit {
   protected readonly view = computed<View>(() => {
     const o = this.order();
     if (!o) return this.loadError() ? 'error' : 'pending';
-    const s = o.session.status;
     if (o.refundStatus) return 'refund';
+    if (o.purpose === 'EXTENSION') return this.extensionView(o);
+    const s = o.session.status;
     if (o.paymentStatus === 'SUCCESS' && s === 'ACTIVE') return 'success';
-    // neuspelo produzenje ne otkazuje sesiju, pa se gleda samo status placanja
-    if (o.purpose === 'EXTENSION' && ['FAILED', 'EXPIRED'].includes(o.paymentStatus)) return 'failed';
     if (s === 'EXPIRED' && o.paymentStatus === 'SUCCESS') return 'success';
     if (o.paymentStatus === 'ERROR') return 'error';
     if (o.paymentStatus === 'FAILED' || o.paymentStatus === 'EXPIRED' || s === 'CANCELLED') return 'failed';
     return 'pending';
   });
 
+  /** Ceka se potvrda placanja ili izvrsenje povracaja. */
+  private readonly waiting = computed(
+    () => this.view() === 'pending' || (!!this.order() && this.order()!.refundStatus === 'REQUIRED'),
+  );
+
   protected readonly isExtension = computed(() => this.order()?.purpose === 'EXTENSION');
+
+  /** Vec placeno vreme jos traje (neuspesno produzenje ga ne menja). */
+  protected readonly stillParked = computed(() => {
+    const s = this.order()?.session;
+    return s?.status === 'ACTIVE' && Date.parse(s.endsAt) > Date.now();
+  });
 
   /** PSP je preusmerio na FAILED/ERROR URL, a konacna potvrda jos nije stigla. */
   protected readonly redirectHint = computed(() => {
@@ -86,15 +96,30 @@ export class PaymentResult implements OnInit {
       return;
     }
     await this.load(id, false);
-    if (this.view() === 'pending') {
+    if (this.waiting()) {
       this.polling.set(true);
       // webhook PSP-a obicno stigne pre povratka korisnika; ako ne, svaka N-ta provera pita PSP direktno
       let round = 0;
       this.timer = setInterval(async () => {
         round++;
         await this.load(id, round % SYNC_EVERY_ROUNDS === 1);
-        if (this.view() !== 'pending' || Date.now() - this.startedAt > POLL_FOR_MS) this.stopPolling();
+        if (!this.waiting() || Date.now() - this.startedAt > POLL_FOR_MS) this.stopPolling();
       }, POLL_EVERY_MS);
+    }
+  }
+
+  /** Ishod produzenja zavisi samo od njegovog placanja - sesija je vec aktivna i pre njega. */
+  private extensionView(o: OrderResponse): View {
+    switch (o.paymentStatus) {
+      case 'SUCCESS':
+        return 'success';
+      case 'ERROR':
+        return 'error';
+      case 'FAILED':
+      case 'EXPIRED':
+        return 'failed';
+      default:
+        return 'pending';
     }
   }
 
