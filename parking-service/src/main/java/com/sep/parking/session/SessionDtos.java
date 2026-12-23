@@ -76,13 +76,15 @@ public final class SessionDtos {
 
     /**
      * @param confirmedAt  trenutak odobrenja placanja (od njega tece placeno vreme)
-     * @param refundStatus REQUIRED kada je placanje uspelo a sesija nije aktivirana, REFUNDED posle povracaja
+     * @param refundStatus REQUIRED kada je placanje uspelo a sesija nije aktivirana ili produzena, REFUNDED posle
+     *                     povracaja, FAILED ako je PSP trajno odbio povracaj
      */
     public record PaymentSummary(UUID id, String merchantOrderId, TransactionPurpose purpose,
                                  TransactionStatus status, BigDecimal amount, String currency,
                                  int durationMinutes, String paymentMethod, String globalTransactionId,
                                  Instant paymentExpiresAt, String redirectUrl, Instant createdAt,
-                                 Instant confirmedAt, RefundStatus refundStatus, String refundReason) {
+                                 Instant confirmedAt, RefundStatus refundStatus, String refundReason,
+                                 Instant refundedAt) {
     }
 
     public record StatusLogEntry(Instant occurredAt, String fromStatus, String toStatus, String event,
@@ -102,6 +104,7 @@ public final class SessionDtos {
     public record OrderResponse(String merchantOrderId, TransactionPurpose purpose, TransactionStatus paymentStatus,
                                 BigDecimal amount, String currency, String paymentMethod, Instant createdAt,
                                 Instant confirmedAt, String globalTransactionId, RefundStatus refundStatus,
-                                String refundReason, SessionResponse session) {
+                                String refundReason, Instant refundedAt, int durationMinutes,
+                                SessionResponse session) {
     }
 }

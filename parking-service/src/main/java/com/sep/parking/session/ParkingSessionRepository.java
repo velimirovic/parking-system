@@ -70,6 +70,10 @@ public interface ParkingSessionRepository extends JpaRepository<ParkingSession, 
     @Query("select s from ParkingSession s where s.id = :id and s.user.id = :userId")
     Optional<ParkingSession> findForUser(@Param("id") UUID id, @Param("userId") UUID userId);
 
+    @EntityGraph(attributePaths = {"zone", "location"})
+    @Query("select s from ParkingSession s where s.id in :ids")
+    List<ParkingSession> findWithDetails(@Param("ids") Collection<UUID> ids);
+
     /** Da li vozilo ima drugu aktivnu sesiju koja jos traje (aktivacija ne sme napraviti preklapanje). */
     @Query("""
             select count(s) > 0 from ParkingSession s

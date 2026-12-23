@@ -19,5 +19,7 @@ public enum PaymentOutcome {
     /** placanje produzenja potvrdjeno, vreme isteka sesije produzeno */
     EXTENDED,
     /** placanje produzenja neuspesno / isteklo / greska - placeno vreme ostaje nepromenjeno */
-    EXTENSION_FAILED
+    EXTENSION_FAILED,
+    /** povracaj uplate je izvrsen */
+    REFUNDED
 }

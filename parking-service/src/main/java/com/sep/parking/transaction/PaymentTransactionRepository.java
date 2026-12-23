@@ -44,6 +44,15 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
                 List.of(TransactionStatus.INIT, TransactionStatus.PENDING));
     }
 
+    /** Refundacije koje treba poslati PSP-u ili proveriti (najstarije prvo). */
+    @Query("""
+            select t.merchantOrderId from PaymentTransaction t
+            where t.refundStatus = com.sep.parking.transaction.RefundStatus.REQUIRED
+              and (t.refundNextAttemptAt is null or t.refundNextAttemptAt <= :now)
+            order by t.refundRequestedAt asc
+            """)
+    List<String> findRefundsDue(@Param("now") Instant now, Pageable pageable);
+
     @Query("select t from PaymentTransaction t where t.session.id in :sessionIds order by t.createdAt asc")
     List<PaymentTransaction> findBySessionIds(@Param("sessionIds") Collection<UUID> sessionIds);
 

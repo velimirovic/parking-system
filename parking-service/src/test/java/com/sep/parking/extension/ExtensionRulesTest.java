@@ -79,7 +79,7 @@ class ExtensionRulesTest {
     @Test
     void secondExtensionIsRefusedWhileFirstIsInProgress() {
         PaymentSummary pending = new PaymentSummary(UUID.randomUUID(), "PRK-1", null, null, null, null, 30, null,
-                null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null);
         ExtensionQuote q = rules.evaluate(session, zone, 30, END.minusSeconds(1800), pending);
 
         assertThat(q.valid()).isFalse();

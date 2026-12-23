@@ -63,7 +63,7 @@ public class SessionMapper {
         return new PaymentSummary(t.getId(), t.getMerchantOrderId(), t.getPurpose(), t.getStatus(), t.getAmount(),
                 t.getCurrency(), t.getDurationMinutes(), t.getPaymentMethod(), t.getGlobalTransactionId(),
                 t.getPaymentExpiresAt(), t.getStatus().isOpen() ? t.getRedirectUrl() : null, t.getCreatedAt(),
-                t.getConfirmedAt(), t.getRefundStatus(), t.getRefundReason());
+                t.getConfirmedAt(), t.getRefundStatus(), t.getRefundReason(), t.getRefundedAt());
     }
 
     private static StatusLogEntry logEntry(SessionStatusLog l) {

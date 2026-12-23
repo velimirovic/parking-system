@@ -1,5 +1,6 @@
 package com.sep.parking.session;
 
+import com.sep.parking.notification.NotificationScheduler;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -22,13 +23,15 @@ public class SessionExpiryJob {
 
     private final ParkingSessionRepository sessions;
     private final SessionAudit audit;
+    private final NotificationScheduler notifications;
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    public SessionExpiryJob(ParkingSessionRepository sessions, SessionAudit audit, TransactionTemplate tx,
-                            Clock clock) {
+    public SessionExpiryJob(ParkingSessionRepository sessions, SessionAudit audit,
+                            NotificationScheduler notifications, TransactionTemplate tx, Clock clock) {
         this.sessions = sessions;
         this.audit = audit;
+        this.notifications = notifications;
         this.tx = tx;
         this.clock = clock;
     }
@@ -44,6 +47,7 @@ public class SessionExpiryJob {
                     if (session.getStatus() == SessionStatus.ACTIVE && !session.getEndsAt().isAfter(clock.instant())) {
                         session.setStatus(SessionStatus.EXPIRED);
                         session.setClosedAt(session.getEndsAt());
+                        notifications.cancel(session.getId());
                         audit.record(session, SessionStatus.ACTIVE, null, "SESSION_EXPIRED",
                                 "Isteklo plaćeno vreme parkiranja", StatusActor.SYSTEM);
                     }

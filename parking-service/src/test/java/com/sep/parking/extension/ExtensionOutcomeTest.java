@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.sep.parking.notification.NotificationScheduler;
 import com.sep.parking.session.ParkingSession;
 import com.sep.parking.session.ParkingSessionRepository;
 import com.sep.parking.session.PaymentOutcome;
@@ -42,13 +44,14 @@ class ExtensionOutcomeTest {
     private final PaymentTransactionRepository transactions = mock(PaymentTransactionRepository.class);
     private final ParkingSessionRepository sessions = mock(ParkingSessionRepository.class);
     private final SessionAudit audit = mock(SessionAudit.class);
+    private final NotificationScheduler notifications = mock(NotificationScheduler.class);
 
     private ParkingSession session;
     private PaymentTransaction tx;
 
     private PaymentOutcomeService serviceAt(Instant now) {
-        return new PaymentOutcomeService(transactions, sessions, audit, new ExtensionApplier(sessions, audit),
-                Clock.fixed(now, ZoneOffset.UTC));
+        return new PaymentOutcomeService(transactions, sessions, audit,
+                new ExtensionApplier(sessions, audit, notifications), notifications, Clock.fixed(now, ZoneOffset.UTC));
     }
 
     @org.junit.jupiter.api.BeforeEach
@@ -103,6 +106,7 @@ class ExtensionOutcomeTest {
         assertThat(session.getAmount()).isEqualByComparingTo("180.00");
         assertThat(session.getExtensionCount()).isEqualTo(1);
         assertThat(tx.getRefundStatus()).isNull();
+        verify(notifications).schedule(session);
         verify(audit).record(eq(session), eq(SessionStatus.ACTIVE), eq(tx.getId()), eq("SESSION_EXTENDED"), any(),
                 eq(StatusActor.PSP));
     }
@@ -139,6 +143,35 @@ class ExtensionOutcomeTest {
         assertThat(tx.getRefundStatus()).isEqualTo(RefundStatus.REQUIRED);
         verify(audit).record(eq(session), eq(SessionStatus.EXPIRED), eq(tx.getId()), eq("EXTENSION_REJECTED_LATE"),
                 any(), eq(StatusActor.PSP));
+        verify(notifications).cancel(session.getId());
+        verify(notifications, never()).schedule(any());
+    }
+
+    @org.junit.jupiter.api.Test
+    void veryLateConfirmationKeepsSessionExpiredWithoutNotification() {
+        // potvrda stize kada je i produzeno vreme vec proslo
+        session.setStatus(SessionStatus.EXPIRED);
+        session.setClosedAt(END);
+        PaymentOutcome outcome = serviceAt(END.plusSeconds(7200))
+                .apply(ORDER, result(TransactionStatus.SUCCESS, END.minusSeconds(1)), StatusActor.SYSTEM, "provera statusa");
+
+        assertThat(outcome).isEqualTo(PaymentOutcome.EXTENDED);
+        assertThat(session.getStatus()).isEqualTo(SessionStatus.EXPIRED);
+        assertThat(session.getClosedAt()).isEqualTo(END.plusSeconds(1800));
+        verify(notifications, never()).schedule(any());
+    }
+
+    @org.junit.jupiter.api.Test
+    void refundedExtensionDoesNotChangeSession() {
+        PaymentOutcomeService service = serviceAt(END.plusSeconds(60));
+        service.apply(ORDER, result(TransactionStatus.SUCCESS, END.plusSeconds(45)), StatusActor.PSP, "webhook");
+        PaymentOutcome outcome = service.apply(ORDER, result(TransactionStatus.REFUNDED, null), StatusActor.PSP,
+                "webhook");
+
+        assertThat(outcome).isEqualTo(PaymentOutcome.REFUNDED);
+        assertThat(tx.getRefundStatus()).isEqualTo(RefundStatus.REFUNDED);
+        assertThat(session.getStatus()).isEqualTo(SessionStatus.EXPIRED);
+        assertThat(session.getEndsAt()).isEqualTo(END);
     }
 
     @org.junit.jupiter.api.Test

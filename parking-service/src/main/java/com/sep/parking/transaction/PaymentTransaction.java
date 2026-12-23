@@ -114,6 +114,19 @@ public class PaymentTransaction {
     @Column(name = "refund_requested_at")
     private Instant refundRequestedAt;
 
+    /** Broj pokusaja povracaja i vreme sledeceg (null = odmah). */
+    @Column(name = "refund_attempts", nullable = false)
+    private int refundAttempts;
+
+    @Column(name = "refund_next_attempt_at")
+    private Instant refundNextAttemptAt;
+
+    @Column(name = "refund_error")
+    private String refundError;
+
+    @Column(name = "refunded_at")
+    private Instant refundedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

@@ -150,7 +150,7 @@ public class SessionCreationService {
         return location;
     }
 
-    static String money(BigDecimal amount) {
+    public static String money(BigDecimal amount) {
         DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.ROOT);
         symbols.setDecimalSeparator(',');
         symbols.setGroupingSeparator('.');

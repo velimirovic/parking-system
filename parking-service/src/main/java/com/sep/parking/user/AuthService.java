@@ -2,6 +2,7 @@ package com.sep.parking.user;
 
 import com.sep.parking.common.config.SecurityProperties;
 import com.sep.parking.common.exception.ApiException;
+import com.sep.parking.notification.NotificationScheduler;
 import com.sep.parking.user.AuthDtos.AuthResponse;
 import com.sep.parking.user.AuthDtos.LoginRequest;
 import com.sep.parking.user.AuthDtos.RegisterRequest;
@@ -29,16 +30,18 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokens;
     private final SecurityProperties properties;
+    private final NotificationScheduler notifications;
     private final Clock clock;
     /** Hash koji se proverava kada korisnik ne postoji - isto vreme odgovora (nema otkrivanja naloga). */
     private final String dummyHash;
 
     public AuthService(UserRepository users, PasswordEncoder passwordEncoder, TokenService tokens,
-                       SecurityProperties properties, Clock clock) {
+                       SecurityProperties properties, NotificationScheduler notifications, Clock clock) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.tokens = tokens;
         this.properties = properties;
+        this.notifications = notifications;
         this.clock = clock;
         this.dummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
@@ -113,6 +116,8 @@ public class AuthService {
     public UserResponse updatePreferences(UUID userId, int notifyBeforeMinutes) {
         User user = find(userId);
         user.setNotifyBeforeMinutes(notifyBeforeMinutes);
+        // vec zakazana obavestenja aktivnih sesija prelaze na novo vreme
+        notifications.rescheduleForUser(userId, notifyBeforeMinutes);
         return UserResponse.of(user);
     }
 
