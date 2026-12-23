@@ -67,8 +67,15 @@ public class WebhookDispatcher {
         this.tx = new TransactionTemplate(transactionManager);
     }
 
-    @Scheduled(fixedDelay = 2_000, initialDelay = 10_000)
+    /** Puna serija znaci da verovatno ceka jos webhook-ova, pa se nastavlja bez pauze (test opterecenja). */
+    @Scheduled(fixedDelay = 500, initialDelay = 10_000)
     public void dispatch() {
+        while (dispatchBatch() == BATCH && !Thread.currentThread().isInterrupted()) {
+            // sledeca serija
+        }
+    }
+
+    private int dispatchBatch() {
         List<UUID> leased = tx.execute(status -> jdbc.queryForList("""
                 update webhook_delivery
                    set next_attempt_at = now() + make_interval(secs => ?)
@@ -80,7 +87,7 @@ public class WebhookDispatcher {
                 returning id
                 """, UUID.class, LEASE_SECONDS, BATCH));
         if (leased == null || leased.isEmpty()) {
-            return;
+            return 0;
         }
         List<java.util.concurrent.Callable<Void>> jobs = leased.stream()
                 .<java.util.concurrent.Callable<Void>>map(id -> () -> {
@@ -92,6 +99,7 @@ public class WebhookDispatcher {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+        return leased.size();
     }
 
     private void deliver(UUID deliveryId) {

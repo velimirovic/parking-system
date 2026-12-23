@@ -16,7 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 import com.sep.psp.common.exception.ApiException;
 import com.sep.psp.merchant.Merchant;
 import com.sep.psp.merchantapi.MerchantApiDtos.InitTransactionRequest;
+import com.sep.psp.merchantapi.MerchantApiDtos.RefundRequest;
+import com.sep.psp.merchantapi.MerchantApiDtos.RefundResponse;
 import com.sep.psp.merchantapi.MerchantApiDtos.TransactionResponse;
+import com.sep.psp.refund.RefundService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
@@ -38,6 +41,7 @@ public class MerchantApiController {
 
     private final MerchantApiAuthenticator authenticator;
     private final TransactionInitService service;
+    private final RefundService refundService;
     private final ObjectMapper objectMapper;
     private final Validator validator;
 
@@ -48,7 +52,7 @@ public class MerchantApiController {
             throw ApiException.badRequest("BODY_TOO_LARGE", "Telo zahteva je preveliko");
         }
         Merchant merchant = authenticator.authenticate(request, "/transactions", body);
-        TransactionInitService.InitResult result = service.initiate(merchant, parse(body));
+        TransactionInitService.InitResult result = service.initiate(merchant, parse(body, InitTransactionRequest.class));
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.transaction());
     }
 
@@ -59,17 +63,31 @@ public class MerchantApiController {
         return service.status(merchant, merchantOrderId);
     }
 
-    private InitTransactionRequest parse(String body) {
-        InitTransactionRequest parsed;
+    /** Povracaj uplate istim nacinom placanja: 202 za novi zahtev, 200 za vec zapocet (idempotentno). */
+    @PostMapping(path = "/{merchantOrderId}/refund", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<RefundResponse> refund(@PathVariable String merchantOrderId, @RequestBody String body,
+                                                 HttpServletRequest request) {
+        if (body.length() > MAX_BODY_LENGTH) {
+            throw ApiException.badRequest("BODY_TOO_LARGE", "Telo zahteva je preveliko");
+        }
+        Merchant merchant = authenticator.authenticate(request, "/transactions/" + merchantOrderId + "/refund", body);
+        RefundService.RefundResult result = refundService.request(merchant, merchantOrderId,
+                parse(body, RefundRequest.class).reason());
+        return ResponseEntity.status(result.created() ? HttpStatus.ACCEPTED : HttpStatus.OK)
+                .body(RefundResponse.from(result.transaction(), result.refund()));
+    }
+
+    private <T> T parse(String body, Class<T> type) {
+        T parsed;
         try {
-            parsed = objectMapper.readValue(body, InitTransactionRequest.class);
+            parsed = objectMapper.readValue(body, type);
         } catch (JacksonException e) {
             throw ApiException.badRequest("MALFORMED_REQUEST", "Telo zahteva nije ispravan JSON nalog");
         }
         if (parsed == null) {
             throw ApiException.badRequest("MALFORMED_REQUEST", "Telo zahteva je prazno");
         }
-        Set<ConstraintViolation<InitTransactionRequest>> violations = validator.validate(parsed);
+        Set<ConstraintViolation<T>> violations = validator.validate(parsed);
         if (!violations.isEmpty()) {
             throw ApiException.badRequest("VALIDATION_FAILED", violations.stream()
                     .map(ConstraintViolation::getMessage).sorted().collect(Collectors.joining("; ")));

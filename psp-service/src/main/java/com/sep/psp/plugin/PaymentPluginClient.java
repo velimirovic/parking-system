@@ -18,6 +18,8 @@ import com.sep.psp.paymentmethod.PaymentMethod;
 import com.sep.psp.plugin.PluginDtos.InitiateRequest;
 import com.sep.psp.plugin.PluginDtos.InitiateResponse;
 import com.sep.psp.plugin.PluginDtos.PluginResult;
+import com.sep.psp.plugin.PluginDtos.RefundRequest;
+import com.sep.psp.plugin.PluginDtos.RefundResponse;
 
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.ObjectMapper;
@@ -33,6 +35,7 @@ public class PaymentPluginClient {
     public static final String HEADER_TIMESTAMP = "X-Psp-Timestamp";
     public static final String HEADER_SIGNATURE = "X-Psp-Signature";
     static final String INITIATE_PATH = "/payments";
+    static final String REFUND_PATH = "/refunds";
 
     private final PaymentProperties properties;
     private final ObjectMapper objectMapper;
@@ -45,12 +48,20 @@ public class PaymentPluginClient {
     }
 
     public InitiateResponse initiate(PaymentMethod method, InitiateRequest request) {
+        return post(method, INITIATE_PATH, request, request.pspTransactionId(), InitiateResponse.class);
+    }
+
+    public RefundResponse refund(PaymentMethod method, RefundRequest request) {
+        return post(method, REFUND_PATH, request, request.pspTransactionId(), RefundResponse.class);
+    }
+
+    private <T> T post(PaymentMethod method, String path, Object request, UUID transactionId, Class<T> responseType) {
         String body = objectMapper.writeValueAsString(request);
         String timestamp = String.valueOf(Instant.now().getEpochSecond());
         String signature = Hmac.sha256Hex(properties.pluginSharedSecret(),
-                Hmac.canonicalRequest(timestamp, "POST", INITIATE_PATH, body));
+                Hmac.canonicalRequest(timestamp, "POST", path, body));
         try {
-            HttpRequest httpRequest = HttpRequest.newBuilder(URI.create(baseUrl(method) + INITIATE_PATH))
+            HttpRequest httpRequest = HttpRequest.newBuilder(URI.create(baseUrl(method) + path))
                     .timeout(Duration.ofMillis(properties.pluginTimeoutMillis()))
                     .header("Content-Type", "application/json")
                     .header(HEADER_TIMESTAMP, timestamp)
@@ -60,12 +71,12 @@ public class PaymentPluginClient {
             HttpResponse<String> response = client.send(httpRequest, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() / 100 != 2) {
                 log.warn("Plugin {} je vratio HTTP {} za transakciju {}", method.getCode(), response.statusCode(),
-                        request.pspTransactionId());
+                        transactionId);
                 throw new PluginUnavailableException(method.getCode());
             }
-            return objectMapper.readValue(response.body(), InitiateResponse.class);
+            return objectMapper.readValue(response.body(), responseType);
         } catch (HttpTimeoutException e) {
-            log.warn("Plugin {} nije odgovorio na vreme (transakcija {})", method.getCode(), request.pspTransactionId());
+            log.warn("Plugin {} nije odgovorio na vreme (transakcija {})", method.getCode(), transactionId);
             throw new PluginUnavailableException(method.getCode());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

@@ -52,6 +52,24 @@ public class TransactionStatusService {
         if (FINAL.contains(transaction.getStatus())) {
             return false;
         }
+        change(transaction, status, reason);
+        return true;
+    }
+
+    /** Uspesno placena transakcija kojoj je izvrsen povracaj; klijent dobija webhook REFUND_SUCCESS. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean refund(PspTransaction transaction, String reference) {
+        if (transaction.getStatus() == TransactionStatus.REFUNDED) {
+            return false;
+        }
+        if (transaction.getStatus() != TransactionStatus.SUCCESS) {
+            throw new IllegalStateException("Refundirati se moze samo placena transakcija: " + transaction.getId());
+        }
+        change(transaction, TransactionStatus.REFUNDED, "povracaj" + (reference == null ? "" : " " + reference));
+        return true;
+    }
+
+    private void change(PspTransaction transaction, TransactionStatus status, String reason) {
         TransactionStatus previous = transaction.getStatus();
         transaction.setStatus(status);
         repository.save(transaction);
@@ -66,10 +84,9 @@ public class TransactionStatusService {
         delivery.setStatus(WebhookStatus.PENDING);
         webhookRepository.save(delivery);
 
-        auditService.record(AuditService.ACTOR_SYSTEM, "psp-core", AuditAction.TX_STATUS_CHANGE, "TRANSACTION",
+        auditService.recordInTransaction(AuditService.ACTOR_SYSTEM, "psp-core", AuditAction.TX_STATUS_CHANGE, "TRANSACTION",
                 transaction.getId().toString(), AuditOutcome.SUCCESS,
                 previous + " -> " + status + (reason == null ? "" : " (" + reason + ")"));
-        return true;
     }
 
     /**
@@ -90,6 +107,7 @@ public class TransactionStatusService {
         return switch (status) {
             case SUCCESS -> "PAYMENT_SUCCESS";
             case ERROR -> "PAYMENT_ERROR";
+            case REFUNDED -> "REFUND_SUCCESS";
             default -> "PAYMENT_FAILED";
         };
     }

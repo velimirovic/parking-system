@@ -120,7 +120,7 @@ public class CheckoutService {
         transaction.setPaymentRedirectUrl(response.redirectUrl());
         transaction.setStatus(TransactionStatus.PENDING);
         transactionRepository.save(transaction);
-        auditService.record(AuditService.ACTOR_SYSTEM, "psp-core", AuditAction.TX_STATUS_CHANGE, "TRANSACTION",
+        auditService.recordInTransaction(AuditService.ACTOR_SYSTEM, "psp-core", AuditAction.TX_STATUS_CHANGE, "TRANSACTION",
                 transaction.getId().toString(), AuditOutcome.SUCCESS, "INIT -> PENDING (" + code + ")");
         return response.redirectUrl();
     }
