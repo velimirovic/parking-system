@@ -69,8 +69,8 @@ ne bi pomerio period parkiranja.
 
 **Refundacija:** uspešno plaćanje koje ne može da aktivira sesiju dobija `refund_status = REQUIRED`, razlog i
 vreme zahteva, a u tragu statusa događaj `REFUND_REQUIRED`. Korisnik to vidi na stranici statusa plaćanja i
-u istoriji („Čeka refundaciju”). Sam povraćaj zahteva refund API na PSP-u, koji još ne postoji; kada bude
-dodat, poziva se za transakcije sa `REQUIRED` i one prelaze u `REFUNDED`.
+u istoriji („Čeka refundaciju”). Povraćaj preko PSP-a zatim izvršava `RefundJob`, a potvrđen prelazi u `REFUNDED`.
+Tok povraćaja i pravila produženja sesije su opisani u [session-extension.md](session-extension.md).
 
 ## Bezbednost webhook-a
 

@@ -48,7 +48,7 @@ plaćeno vreme (u tragu ostaje `EXTENSION_PAYMENT_FAILED/EXPIRED/ERROR`).
 Obrazloženje: korisnik koji je platio dok je parking još važio bio je sve vreme pokriven, pa mu se vreme nastavlja
 bez rupe i kada je potvrda spora (webhook kasni, PSP nije bio dostupan). Plaćanje odobreno posle isteka kupuje
 period koji je počinjao u prošlosti – takvo produženje bi „pokrilo” vreme u kom vozilo nije bilo plaćeno, pa se
-ne primenjuje i novac se vraća. Vreme odobrenja se ograničava na [kreiranje naloga, sada], pa pogrešan sat banke
+ne primenjuje i novac se vraća (izvršenje povraćaja: [session-extension.md](session-extension.md)). Vreme odobrenja se ograničava na [kreiranje naloga, sada], pa pogrešan sat banke
 ne može da pomeri ishod. Ako je do isteka ostalo manje od 10 minuta, obračun korisnika upozorava na ovo pravilo.
 
 ```mermaid
