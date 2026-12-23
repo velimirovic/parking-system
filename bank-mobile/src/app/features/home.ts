@@ -45,11 +45,11 @@ import { Session } from '../core/session';
             <div class="tx">
               <div>
                 <div>{{ t.payeeName }}</div>
-                <div class="muted">{{ t.createdAt | date: 'dd.MM.yyyy. HH:mm' }} · {{ t.type === 'QR' ? 'IPS QR' : 'kartica *' + t.cardLast4 }}</div>
+                <div class="muted">{{ t.createdAt | date: 'dd.MM.yyyy. HH:mm' }} · {{ t.type === 'REFUND' ? 'povraćaj' : t.type === 'QR' ? 'IPS QR' : 'kartica *' + t.cardLast4 }}</div>
               </div>
               <div class="amt">
                 <div class="mono" [class.declined]="t.status === 'DECLINED'">
-                  −{{ money(t.debitAmount ?? t.amount) }} {{ t.debitCurrency ?? t.currency }}
+                  {{ t.type === 'REFUND' ? '+' : '−' }}{{ money(t.debitAmount ?? t.amount) }} {{ t.debitCurrency ?? t.currency }}
                 </div>
                 <div class="muted">{{ t.status === 'DECLINED' ? 'odbijeno' : t.status === 'REFUNDED' ? 'vraćeno' : 'rezervisano' }}</div>
               </div>

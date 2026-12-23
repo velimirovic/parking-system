@@ -19,6 +19,8 @@ import com.sep.bank.common.exception.ApiException;
 import com.sep.bank.paymentrequest.PspApiDtos.CreatePaymentRequest;
 import com.sep.bank.paymentrequest.PspApiDtos.CreatePaymentResponse;
 import com.sep.bank.paymentrequest.PspApiDtos.PaymentStatus;
+import com.sep.bank.paymentrequest.PspApiDtos.RefundPaymentRequest;
+import com.sep.bank.paymentrequest.PspApiDtos.RefundPaymentResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
@@ -35,6 +37,7 @@ public class PspApiController {
 
     private final PspAuthenticator authenticator;
     private final PaymentRequestService service;
+    private final RefundService refundService;
     private final ObjectMapper objectMapper;
     private final Validator validator;
 
@@ -43,7 +46,7 @@ public class PspApiController {
     @ResponseStatus(HttpStatus.CREATED)
     public CreatePaymentResponse create(@RequestBody String body, HttpServletRequest request) {
         authenticator.authenticate(request, "/payment-requests", body);
-        return service.create(parse(body));
+        return service.create(parse(body, CreatePaymentRequest.class));
     }
 
     /** Status po MERCHANT_ID + STAN + PSP_TIMESTAMP. */
@@ -60,14 +63,21 @@ public class PspApiController {
         }
     }
 
-    private CreatePaymentRequest parse(String body) {
-        CreatePaymentRequest parsed;
+    /** Povracaj odobrenog placanja; ponovljen zahtev vraca isti povracaj. */
+    @PostMapping(path = "/refund", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public RefundPaymentResponse refund(@RequestBody String body, HttpServletRequest request) {
+        authenticator.authenticate(request, "/payment-requests/refund", body);
+        return refundService.refund(parse(body, RefundPaymentRequest.class));
+    }
+
+    private <T> T parse(String body, Class<T> type) {
+        T parsed;
         try {
-            parsed = objectMapper.readValue(body, CreatePaymentRequest.class);
+            parsed = objectMapper.readValue(body, type);
         } catch (JacksonException e) {
             throw ApiException.badRequest("MALFORMED_REQUEST", "Telo zahteva nije ispravan JSON");
         }
-        Set<ConstraintViolation<CreatePaymentRequest>> violations = validator.validate(parsed);
+        Set<ConstraintViolation<T>> violations = validator.validate(parsed);
         if (!violations.isEmpty()) {
             throw ApiException.badRequest("VALIDATION_FAILED", violations.stream()
                     .map(v -> v.getPropertyPath() + ": " + v.getMessage()).sorted().collect(Collectors.joining("; ")));

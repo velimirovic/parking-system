@@ -18,6 +18,8 @@ import com.sep.cardplugin.payment.Dtos.BankStatus;
 import com.sep.cardplugin.payment.Dtos.InitiateRequest;
 import com.sep.cardplugin.payment.Dtos.InitiateResponse;
 import com.sep.cardplugin.payment.Dtos.PaymentResult;
+import com.sep.cardplugin.payment.Dtos.RefundRequest;
+import com.sep.cardplugin.payment.Dtos.RefundResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.UUID;
@@ -26,7 +28,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Ulazne tacke plugin-a. Oba endpointa su servis-servis i proveravaju HMAC potpis nad sirovim telom.
+ * Ulazne tacke plugin-a. Svi endpointi su servis-servis i proveravaju HMAC potpis nad sirovim telom.
  */
 @RestController
 @RequiredArgsConstructor
@@ -57,6 +59,18 @@ public class CardPluginController {
         SignedRequests.verify(request, properties.pspSharedSecret(), "X-Psp-Timestamp", "X-Psp-Signature",
                 "/payments/" + transactionId, "", properties.maxClockSkewSeconds());
         return service.status(transactionId).orElseThrow(() -> ApiException.notFound("Placanje ne postoji"));
+    }
+
+    /** Ugovor plugin-a: PSP Core trazi povracaj placanja (idempotentno po pspTransactionId). */
+    @PostMapping(path = "/refunds", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public RefundResponse refund(@RequestBody String body, HttpServletRequest request) {
+        SignedRequests.verify(request, properties.pspSharedSecret(), "X-Psp-Timestamp", "X-Psp-Signature",
+                "/refunds", body, properties.maxClockSkewSeconds());
+        try {
+            return service.refund(parse(body, RefundRequest.class));
+        } catch (BankUnavailableException e) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "BANK_UNAVAILABLE", "Banka trenutno nije dostupna");
+        }
     }
 
     /** Banka javlja rezultat placanja (status, STAN, GLOBAL_TRANSACTION_ID, ACQUIRER_TIMESTAMP). */

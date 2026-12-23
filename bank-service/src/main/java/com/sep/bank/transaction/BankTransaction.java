@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
-/** Rezultat autorizacije: rezervacija sredstava (RESERVED) ili odbijanje (DECLINED). */
+/** Rezultat autorizacije: rezervacija sredstava (RESERVED) ili odbijanje (DECLINED), i povracaj (REFUND / REFUNDED). */
 @Getter
 @Setter
 @Entity
