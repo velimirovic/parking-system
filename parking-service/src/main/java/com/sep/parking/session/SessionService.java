@@ -114,7 +114,8 @@ public class SessionService {
                 .orElseThrow(() -> ApiException.notFound("ORDER_NOT_FOUND", "Nalog nije pronađen."));
         return new OrderResponse(t.getMerchantOrderId(), t.getPurpose(), t.getStatus(), t.getAmount(),
                 t.getCurrency(), t.getPaymentMethod(), t.getCreatedAt(), t.getConfirmedAt(),
-                t.getGlobalTransactionId(), t.getRefundStatus(), t.getRefundReason(), mapper.map(session, true));
+                t.getGlobalTransactionId(), t.getRefundStatus(), t.getRefundReason(), t.getRefundedAt(),
+                t.getDurationMinutes(), mapper.map(session, true));
     }
 
     /** Najmanji razmak izmedju dve provere istog naloga na zahtev korisnika. */

@@ -76,6 +76,10 @@ svakog dana, pa se tok može testirati i van radnog vremena ostalih zona.
 Sesija se aktivira tek kada PSP potvrdi plaćanje (webhook ili provera statusa), vidi
 [docs/session-activation.md](docs/session-activation.md).
 
+Produženje sesije, obaveštenja o isteku i refundacija su opisani u
+[docs/session-extension.md](docs/session-extension.md); ceo tok bez pregledača: `python scripts/extension_e2e.py`.
+Test opterećenja celog toka plaćanja i rezultati: [docs/performance-test.md](docs/performance-test.md).
+
 API, pravila zona i tok kreiranja naloga su opisani u [docs/parking-system.md](docs/parking-system.md).
 
 ### PSP portal - prva prijava

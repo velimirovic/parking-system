@@ -90,7 +90,14 @@
                       [disabled]="savingNotify()" (click)="setNotify(m)">{{ m }} min</button>
             }
           </div>
-          <p class="note">Podrazumevano 5 minuta. Pregled ističe sesije kojima je ostalo manje od izabranog vremena.</p>
+          <p class="note">Podrazumevano 5 minuta. Promena važi i za sesije koje su već u toku.</p>
+          @if (notifications.browserPermission() === 'default') {
+            <button type="button" class="ib" (click)="notifications.enableBrowser()">Uključi obaveštenja u pregledaču</button>
+          } @else if (notifications.browserPermission() === 'granted') {
+            <p class="note">Obaveštenja u pregledaču su uključena dok je aplikacija otvorena u nekom tabu.</p>
+          } @else if (notifications.browserPermission() === 'denied') {
+            <p class="note">Obaveštenja u pregledaču su blokirana u podešavanjima sajta. Prikazuju se samo u aplikaciji.</p>
+          }
         </div>
       </section>
 

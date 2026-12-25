@@ -50,6 +50,23 @@ public class AuditService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void record(String actorType, String actorId, String action, String resourceType, String resourceId,
                        AuditOutcome outcome, String details) {
+        append(actorType, actorId, action, resourceType, resourceId, outcome, details);
+    }
+
+    /**
+     * Zapis o promeni koja se upisuje u tekucoj transakciji: commit-uju se ili ponistavaju zajedno, pa audit log
+     * ne moze da tvrdi promenu koje nema. Koristi se u toku placanja - {@link #record} bi za svaki zahtev trazio
+     * drugu konekciju dok prva ceka, sto pod opterecenjem iscrpi pool. Poziva se na kraju transakcije, jer se
+     * zakljucavanje lanca drzi do commit-a.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordInTransaction(String actorType, String actorId, String action, String resourceType,
+                                    String resourceId, AuditOutcome outcome, String details) {
+        append(actorType, actorId, action, resourceType, resourceId, outcome, details);
+    }
+
+    private void append(String actorType, String actorId, String action, String resourceType, String resourceId,
+                        AuditOutcome outcome, String details) {
         entityManager.createNativeQuery("select count(*) from (select pg_advisory_xact_lock(:key)) l")
                 .setParameter("key", CHAIN_LOCK_KEY)
                 .getSingleResult();

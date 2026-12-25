@@ -5,6 +5,7 @@ import java.time.Instant;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.sep.psp.refund.Refund;
 import com.sep.psp.transaction.PspTransaction;
 
 import jakarta.validation.constraints.DecimalMax;
@@ -49,6 +50,35 @@ public final class MerchantApiDtos {
             @JsonProperty("description")
             @Size(max = 200, message = "description moze imati najvise 200 znakova")
             String description) {
+    }
+
+    /** Povracaj celog iznosa; iznos se ne salje jer ga PSP uzima iz svoje transakcije. */
+    public record RefundRequest(
+            @JsonProperty("reason")
+            @Size(max = 200, message = "reason moze imati najvise 200 znakova")
+            String reason) {
+    }
+
+    /** status: PENDING (povracaj je u toku), COMPLETED ili REJECTED. */
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record RefundResponse(
+            @JsonProperty("refund_id") String refundId,
+            @JsonProperty("psp_transaction_id") String pspTransactionId,
+            @JsonProperty("merchant_order_id") String merchantOrderId,
+            @JsonProperty("status") String status,
+            @JsonProperty("amount") String amount,
+            @JsonProperty("currency") String currency,
+            @JsonProperty("payment_method") String paymentMethod,
+            @JsonProperty("failure_reason") String failureReason,
+            @JsonProperty("created_at") Instant createdAt,
+            @JsonProperty("completed_at") Instant completedAt) {
+
+        static RefundResponse from(PspTransaction t, Refund r) {
+            return new RefundResponse(r.getId().toString(), t.getId().toString(), t.getMerchantOrderId(),
+                    r.getStatus().name(), r.getAmount().toPlainString(), r.getCurrency(),
+                    t.getPaymentMethod() == null ? null : t.getPaymentMethod().getCode(), r.getFailureReason(),
+                    r.getCreatedAt(), r.getCompletedAt());
+        }
     }
 
     @JsonInclude(JsonInclude.Include.ALWAYS)

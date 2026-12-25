@@ -259,7 +259,7 @@ def main():
              paid.get("globalTransactionId"))
         result = parking.wait_order(late["merchantOrderId"], lambda o: o["paymentStatus"] == "SUCCESS")
         step("Produženje se ne primenjuje, uplata se vraća (refundacija)",
-             result["refundStatus"] == "REQUIRED" and result["session"]["status"] == "EXPIRED",
+             result["refundStatus"] in ("REQUIRED", "REFUNDED") and result["session"]["status"] == "EXPIRED",
              result.get("refundReason"))
         _, detail = parking.call("GET", f"/sessions/{session_id}")
         events = [e["event"] for e in detail["statusLog"]]

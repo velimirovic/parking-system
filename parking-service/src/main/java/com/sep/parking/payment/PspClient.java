@@ -59,15 +59,24 @@ public class PspClient {
                 + "\"currency\":" + json(currency)
                 + (description == null ? "" : ",\"description\":" + json(description))
                 + "}";
-        return exchange("POST", "/transactions", body);
+        return exchange("POST", "/transactions", body, PspTransaction.class);
     }
 
     /** Provera statusa (pull) - za uskladjivanje kada potvrda kasni ili redirect izostane. */
     public PspTransaction getTransaction(String merchantOrderId) {
-        return exchange("GET", "/transactions/" + merchantOrderId, "");
+        return exchange("GET", "/transactions/" + merchantOrderId, "", PspTransaction.class);
     }
 
-    private PspTransaction exchange(String method, String path, String body) {
+    /**
+     * Povracaj celog naplacenog iznosa istim nacinom placanja. Idempotentno po merchant_order_id: ponovljen
+     * zahtev vraca stanje vec zapocete refundacije.
+     */
+    public PspRefund refund(String merchantOrderId, String reason) {
+        String body = "{\"reason\":" + json(reason == null ? "Usluga nije realizovana" : reason) + "}";
+        return exchange("POST", "/transactions/" + merchantOrderId + "/refund", body, PspRefund.class);
+    }
+
+    private <T> T exchange(String method, String path, String body, Class<T> responseType) {
         String timestamp = String.valueOf(clock.instant().getEpochSecond());
         String signature = PspSigner.sign(properties.signingSecret(), timestamp, method, path, body);
         URI uri = URI.create(stripSlash(properties.baseUrl()) + path);
@@ -94,7 +103,7 @@ public class PspClient {
                         throw new PspException.Rejected(res.getStatusCode().value(), code,
                                 match(DETAIL, error, "PSP je odbio zahtev."));
                     })
-                    .body(PspTransaction.class);
+                    .body(responseType);
         } catch (PspException e) {
             throw e;
         } catch (ResourceAccessException e) {

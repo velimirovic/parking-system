@@ -100,7 +100,7 @@ import { durationLabel, errorMessage, money, newRequestId, problemOf, time } fro
     .kv { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
     .kv > span:first-child { color: var(--text-2); }
     .total { font-size: 16px; font-weight: 600; padding-top: 6px; border-top: 1px solid var(--line-soft); }
-    .durs { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+    .durs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
     .opt { height: 40px; border: 1px solid var(--line-input); background: var(--surface); color: var(--text);
       cursor: pointer; font-size: 14px; }
     .opt.sel { background: var(--navy); border-color: var(--navy); color: #fff; }

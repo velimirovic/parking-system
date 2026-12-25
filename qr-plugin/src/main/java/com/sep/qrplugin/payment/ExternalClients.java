@@ -16,6 +16,8 @@ import com.sep.qrplugin.common.SignedRequests;
 import com.sep.qrplugin.common.SignedRequests.Signed;
 import com.sep.qrplugin.payment.Dtos.BankCreateRequest;
 import com.sep.qrplugin.payment.Dtos.BankCreateResponse;
+import com.sep.qrplugin.payment.Dtos.BankRefundRequest;
+import com.sep.qrplugin.payment.Dtos.BankRefundResponse;
 import com.sep.qrplugin.payment.Dtos.BankStatus;
 import com.sep.qrplugin.payment.Dtos.PaymentResult;
 
@@ -43,10 +45,19 @@ public class ExternalClients {
 
     /** Koraci 2-3: zahtev banci za PAYMENT_URL (stranica sa IPS QR kodom) i PAYMENT_ID. */
     public Response<BankCreateResponse> createBankPayment(BankCreateRequest request) throws Exception {
+        return postToBank("/payment-requests", request, BankCreateResponse.class);
+    }
+
+    /** Povracaj odobrenog placanja (banka vraca isti odgovor na ponovljen zahtev). */
+    public Response<BankRefundResponse> refundBankPayment(BankRefundRequest request) throws Exception {
+        return postToBank("/payment-requests/refund", request, BankRefundResponse.class);
+    }
+
+    private <T> Response<T> postToBank(String path, Object request, Class<T> responseType) throws Exception {
         String body = objectMapper.writeValueAsString(request);
-        Signed signed = SignedRequests.sign(properties.bankHmacSecret(), "POST", "/payment-requests", body);
+        Signed signed = SignedRequests.sign(properties.bankHmacSecret(), "POST", path, body);
         HttpResponse<String> response = client.send(HttpRequest.newBuilder(
-                        URI.create(PluginProperties.trimSlash(properties.bankBaseUrl()) + "/payment-requests"))
+                        URI.create(PluginProperties.trimSlash(properties.bankBaseUrl()) + path))
                 .timeout(TIMEOUT)
                 .header("Content-Type", "application/json")
                 .header("X-Timestamp", signed.timestamp())
@@ -54,7 +65,7 @@ public class ExternalClients {
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build(), HttpResponse.BodyHandlers.ofString());
         return new Response<>(response.statusCode(), response.statusCode() / 100 == 2
-                ? objectMapper.readValue(response.body(), BankCreateResponse.class) : null, response.body());
+                ? objectMapper.readValue(response.body(), responseType) : null, response.body());
     }
 
     /** Provera statusa kod banke po MERCHANT_ID + STAN + PSP_TIMESTAMP. */

@@ -69,4 +69,21 @@ public final class PspApiDtos {
             @JsonProperty("global_transaction_id") String globalTransactionId,
             @JsonProperty("acquirer_timestamp") Instant acquirerTimestamp) {
     }
+
+    /** Povracaj celog iznosa odobrenog placanja (MERCHANT_ID + STAN + PSP_TIMESTAMP odredjuju placanje). */
+    public record RefundPaymentRequest(
+            @JsonProperty("merchant_id") @NotBlank @Size(max = 32) String merchantId,
+            @JsonProperty("stan") @NotBlank @Pattern(regexp = "\\d{6}", message = "STAN mora imati 6 cifara") String stan,
+            @JsonProperty("psp_timestamp") @NotNull Instant pspTimestamp,
+            @JsonProperty("amount") @NotNull @DecimalMin("0.01") @Digits(integer = 15, fraction = 2) BigDecimal amount,
+            @JsonProperty("currency") @NotBlank @Pattern(regexp = "[A-Z]{3}") String currency) {
+    }
+
+    /** @param globalTransactionId oznaka povracaja (nova transakcija banke, razlicita od oznake placanja) */
+    public record RefundPaymentResponse(
+            @JsonProperty("payment_id") String paymentId,
+            @JsonProperty("status") String status,
+            @JsonProperty("global_transaction_id") String globalTransactionId,
+            @JsonProperty("refunded_at") Instant refundedAt) {
+    }
 }

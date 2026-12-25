@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.sep.parking.extension.ExtensionApplier;
+import com.sep.parking.notification.NotificationScheduler;
 import com.sep.parking.transaction.PaymentTransaction;
 import com.sep.parking.transaction.PaymentTransactionRepository;
 import com.sep.parking.transaction.RefundStatus;
@@ -30,8 +32,9 @@ class PaymentOutcomeServiceTest {
     private final PaymentTransactionRepository transactions = mock(PaymentTransactionRepository.class);
     private final ParkingSessionRepository sessions = mock(ParkingSessionRepository.class);
     private final SessionAudit audit = mock(SessionAudit.class);
+    private final NotificationScheduler notifications = mock(NotificationScheduler.class);
     private final PaymentOutcomeService service = new PaymentOutcomeService(transactions, sessions, audit,
-            new ExtensionApplier(sessions, audit), Clock.fixed(NOW, ZoneOffset.UTC));
+            new ExtensionApplier(sessions, audit, notifications), notifications, Clock.fixed(NOW, ZoneOffset.UTC));
 
     private ParkingSession session;
     private PaymentTransaction tx;
@@ -77,6 +80,7 @@ class PaymentOutcomeServiceTest {
         assertThat(session.getEndsAt()).isEqualTo(approved.plusSeconds(3600));
         assertThat(tx.getStatus()).isEqualTo(TransactionStatus.SUCCESS);
         assertThat(tx.getGlobalTransactionId()).isEqualTo("GTX-1");
+        verify(notifications).schedule(session);
     }
 
     @Test
@@ -144,5 +148,24 @@ class PaymentOutcomeServiceTest {
         Instant beforeOrder = tx.getCreatedAt().minusSeconds(600);
         assertThat(PaymentOutcomeService.confirmationTime(tx,
                 result(TransactionStatus.SUCCESS, "60.00", beforeOrder), NOW)).isEqualTo(tx.getCreatedAt());
+    }
+
+    // ---------- refundacija ----------
+
+    @Test
+    void refundConfirmationClosesRefundOnce() {
+        when(sessions.existsOtherActive(any(), any(), any(), eq(SessionStatus.ACTIVE))).thenReturn(true);
+        service.apply(ORDER, result(TransactionStatus.SUCCESS, "60.00", NOW), StatusActor.PSP, "webhook");
+
+        PaymentOutcome first = service.apply(ORDER, result(TransactionStatus.REFUNDED, "60.00", null),
+                StatusActor.PSP, "webhook");
+        PaymentOutcome second = service.apply(ORDER, result(TransactionStatus.REFUNDED, "60.00", null),
+                StatusActor.SYSTEM, "provera refundacije");
+
+        assertThat(first).isEqualTo(PaymentOutcome.REFUNDED);
+        assertThat(second).isEqualTo(PaymentOutcome.DUPLICATE);
+        assertThat(tx.getStatus()).isEqualTo(TransactionStatus.REFUNDED);
+        assertThat(tx.getRefundStatus()).isEqualTo(RefundStatus.REFUNDED);
+        assertThat(tx.getRefundedAt()).isEqualTo(NOW);
     }
 }

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Vehicle } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
+import { NotificationsService } from '../../core/services/notifications.service';
 import { ParkingApi } from '../../core/services/parking-api.service';
 import { errorMessage, problemOf } from '../../shared/format';
 
@@ -25,6 +26,7 @@ const EMPTY_FORM: VehicleForm = { plate: '', brand: '', model: '', makeDefault: 
 export class Vehicles implements OnInit {
   private readonly api = inject(ParkingApi);
   protected readonly auth = inject(AuthService);
+  protected readonly notifications = inject(NotificationsService);
 
   /** ?dobrodosli=1 posle registracije */
   readonly dobrodosli = input<string>();

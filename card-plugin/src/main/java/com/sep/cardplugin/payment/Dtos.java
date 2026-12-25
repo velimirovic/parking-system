@@ -38,6 +38,28 @@ public final class Dtos {
         }
     }
 
+    /** Povracaj celog iznosa placanja; idempotentno po pspTransactionId. */
+    public record RefundRequest(
+            UUID refundId,
+            UUID pspTransactionId,
+            BigDecimal amount,
+            String currency,
+            String reason) {
+    }
+
+    /** status: COMPLETED (novac je vracen) ili REJECTED (povracaj nije moguc). */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record RefundResponse(String status, String reference, String message) {
+
+        static RefundResponse completed(String reference) {
+            return new RefundResponse("COMPLETED", reference, null);
+        }
+
+        static RefundResponse rejected(String message) {
+            return new RefundResponse("REJECTED", null, message);
+        }
+    }
+
     // ---------- plugin -> PSP Core ----------
 
     /** Konacan rezultat placanja. status: SUCCESS, FAILED, EXPIRED ili ERROR. */
@@ -69,6 +91,22 @@ public final class Dtos {
             @JsonProperty("payment_id") String paymentId,
             @JsonProperty("payment_url") String paymentUrl,
             @JsonProperty("expires_at") Instant expiresAt) {
+    }
+
+    /** Povracaj: banka pronalazi placanje po MERCHANT_ID + STAN + PSP_TIMESTAMP. */
+    public record BankRefundRequest(
+            @JsonProperty("merchant_id") String merchantId,
+            @JsonProperty("stan") String stan,
+            @JsonProperty("psp_timestamp") Instant pspTimestamp,
+            @JsonProperty("amount") BigDecimal amount,
+            @JsonProperty("currency") String currency) {
+    }
+
+    public record BankRefundResponse(
+            @JsonProperty("payment_id") String paymentId,
+            @JsonProperty("status") String status,
+            @JsonProperty("global_transaction_id") String globalTransactionId,
+            @JsonProperty("refunded_at") Instant refundedAt) {
     }
 
     /** Status od banke (obavestenje ili odgovor na proveru). status: CREATED, APPROVED, DECLINED, EXPIRED. */

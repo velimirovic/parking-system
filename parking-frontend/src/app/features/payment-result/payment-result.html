@@ -16,7 +16,7 @@
                   Čekamo konačnu potvrdu plaćanja. Možete zatvoriti stranicu — status ćemo uskladiti automatski.
                 </p>
                 @if (redirectHint()) {
-                  <p class="state-lead hint">{{ redirectHint() }} Sesija se ne aktivira dok ne stigne konačna potvrda.</p>
+                  <p class="state-lead hint">{{ redirectHint() }} {{ isExtension() ? 'Sesija se ne produžava' : 'Sesija se ne aktivira' }} dok ne stigne konačna potvrda.</p>
                 }
               </div>
             </div>
@@ -59,10 +59,20 @@
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>
               </div>
               <div class="state-text">
-                <h1 class="state-title">{{ isExtension() ? 'Plaćanje je primljeno, ali parking nije produžen' : 'Plaćanje je primljeno, ali sesija nije aktivirana' }}</h1>
+                <h1 class="state-title">
+                  @if (order()?.refundStatus === 'REFUNDED') {
+                    Iznos je vraćen
+                  } @else {
+                    {{ isExtension() ? 'Plaćanje je primljeno, ali parking nije produžen' : 'Plaćanje je primljeno, ali sesija nije aktivirana' }}
+                  }
+                </h1>
                 <p class="state-lead">
-                  {{ order()?.refundReason ?? 'Sesiju nije bilo moguće aktivirati.' }}
-                  Iznos se vraća istim načinom plaćanja.
+                  {{ order()?.refundReason ?? 'Sesiju nije bilo moguće aktivirati' }}.
+                  @switch (order()?.refundStatus) {
+                    @case ('REFUNDED') { {{ money(order()?.amount, order()?.currency) }} je vraćeno istim načinom plaćanja u {{ time(order()?.refundedAt) }}. }
+                    @case ('FAILED') { Automatski povraćaj nije uspeo — obratite se podršci sa brojem naloga. }
+                    @default { Iznos se vraća istim načinom plaćanja. }
+                  }
                 </p>
               </div>
             </div>
@@ -75,7 +85,7 @@
               <div class="state-text">
                 <h1 class="state-title">Došlo je do greške</h1>
                 <p class="state-lead">
-                  {{ loadError() ?? 'Nismo dobili ispravan odgovor servisa za plaćanje. Status proveravamo automatski; ako je iznos naplaćen a sesija ne bude aktivirana, sredstva se vraćaju.' }}
+                  {{ loadError() ?? 'Nismo dobili ispravan odgovor servisa za plaćanje. Status proveravamo automatski; ako je iznos naplaćen a usluga ne bude realizovana, sredstva se vraćaju.' }}
                 </p>
               </div>
             </div>
@@ -90,6 +100,9 @@
               <span>{{ o.session.status === 'ACTIVE' || o.session.status === 'EXPIRED' ? 'Period' : 'Planirani period' }}</span>
               <span class="mono">{{ time(o.session.startsAt) }} – {{ time(o.session.endsAt) }}</span>
             </div>
+            @if (isExtension()) {
+              <div class="kv"><span>Produženje</span><span class="mono">+{{ o.durationMinutes }} min</span></div>
+            }
             <div class="kv"><span>Iznos</span><span class="mono">{{ money(o.amount, o.currency) }}</span></div>
             <div class="kv"><span>Način plaćanja</span><span>{{ methodLabel(o.paymentMethod) }}</span></div>
             @if (o.globalTransactionId) {
@@ -100,7 +113,11 @@
         }
 
         <div class="actions">
-          @if (view() === 'failed' && !isExtension()) {
+          @if (view() === 'failed' && isExtension() && stillParked()) {
+            <a class="btn lg-h grow" routerLink="/pregled"
+               [queryParams]="{ produzi: order()?.session?.id }">Pokušaj ponovo</a>
+            <a class="btn outline lg-h grow" routerLink="/pregled">Na pregled</a>
+          } @else if (view() === 'failed' && !isExtension()) {
             <a class="btn lg-h grow" routerLink="/nova-sesija" [queryParams]="retryParams()">Pokušaj ponovo</a>
             <a class="btn outline lg-h grow" routerLink="/pregled">Na pregled</a>
           } @else {
@@ -120,6 +137,13 @@
           Potvrda plaćanja
         </div>
         <div class="p"><i [class.done]="view() === 'success'" [class.bad]="view() === 'refund'">{{ view() === 'success' ? '✓' : '3' }}</i>{{ isExtension() ? 'Produženje parking sesije' : 'Aktivacija parking sesije' }}</div>
+        @if (view() === 'refund') {
+          <div class="p">
+            <i [class.done]="order()?.refundStatus === 'REFUNDED'" [class.cur]="order()?.refundStatus === 'REQUIRED'"
+               [class.bad]="order()?.refundStatus === 'FAILED'">{{ order()?.refundStatus === 'REFUNDED' ? '✓' : '4' }}</i>
+            Povraćaj uplate
+          </div>
+        }
         <p class="note flow-note">
           @if (polling()) { Stranica se osvežava automatski. }
         </p>

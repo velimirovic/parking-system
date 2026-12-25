@@ -16,10 +16,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.sep.cardplugin.common.PluginProperties;
 import com.sep.cardplugin.payment.Dtos.BankCreateRequest;
 import com.sep.cardplugin.payment.Dtos.BankCreateResponse;
+import com.sep.cardplugin.payment.Dtos.BankRefundRequest;
+import com.sep.cardplugin.payment.Dtos.BankRefundResponse;
 import com.sep.cardplugin.payment.Dtos.BankStatus;
 import com.sep.cardplugin.payment.Dtos.InitiateRequest;
 import com.sep.cardplugin.payment.Dtos.InitiateResponse;
 import com.sep.cardplugin.payment.Dtos.PaymentResult;
+import com.sep.cardplugin.payment.Dtos.RefundRequest;
+import com.sep.cardplugin.payment.Dtos.RefundResponse;
 import com.sep.cardplugin.payment.ExternalClients.Response;
 
 import lombok.extern.slf4j.Slf4j;
@@ -106,9 +110,12 @@ public class CardPaymentService {
 
     /** Obavestenje banke o rezultatu (korak 6). Idempotentno - ponovljeno obavestenje ne menja nista. */
     public void onBankStatus(BankStatus status) {
-        UUID transactionId = tx.execute(s -> repository.findByBankPaymentIdForUpdate(status.paymentId())
-                .map(p -> apply(p, status) ? p.getTransactionId() : null)
-                .orElseThrow(() -> new UnknownPaymentException(status.paymentId())));
+        UUID transactionId = tx.execute(s -> {
+            CardPayment p = repository.findByBankPaymentIdForUpdate(status.paymentId())
+                    .orElseThrow(() -> new UnknownPaymentException(status.paymentId()));
+            // ponovljeno obavestenje o vec zavrsenom placanju se potvrdjuje, da ga banka ne bi slala dalje
+            return apply(p, status) ? p.getTransactionId() : null;
+        });
         if (transactionId != null) {
             forward(transactionId);
         }
@@ -192,6 +199,54 @@ public class CardPaymentService {
                 locked.setNextCoreAttemptAt(Instant.now().plusSeconds(Math.min(600, 5L << Math.min(locked.getCoreAttempts(), 7))));
             }
         }));
+    }
+
+    // ---------------------------------------------------------------- povracaj
+
+    /**
+     * Povracaj odobrenog placanja. Kada banka jednom potvrdi povracaj, oznaka se cuva i ponovljen zahtev Core-a
+     * vraca isti odgovor. Ako odgovor banke izostane, Core ponavlja zahtev, a banka prepoznaje isto placanje.
+     */
+    public RefundResponse refund(RefundRequest request) {
+        CardPayment p = repository.findByTransactionId(request.pspTransactionId()).orElse(null);
+        if (p == null) {
+            return RefundResponse.rejected("Placanje ne postoji u plugin-u");
+        }
+        if (p.getRefundReference() != null) {
+            return RefundResponse.completed(p.getRefundReference());
+        }
+        if (!"APPROVED".equals(p.getStatus())) {
+            return RefundResponse.rejected("Placanje nije naplaceno");
+        }
+        if (request.amount() == null || p.getAmount().compareTo(request.amount()) != 0
+                || !p.getCurrency().equals(request.currency())) {
+            return RefundResponse.rejected("Iznos povracaja se ne poklapa sa placanjem");
+        }
+
+        Response<BankRefundResponse> response;
+        try {
+            response = clients.refundBankPayment(new BankRefundRequest(p.getBankMerchantId(), p.getStan(),
+                    p.getPspTimestamp(), p.getAmount(), p.getCurrency()));
+        } catch (Exception e) {
+            log.warn("Banka nije dostupna za povracaj transakcije {}: {}", p.getTransactionId(), e.toString());
+            throw new BankUnavailableException();
+        }
+        if (response.body() == null) {
+            log.warn("Banka nije izvrsila povracaj transakcije {}: HTTP {} {}", p.getTransactionId(),
+                    response.status(), response.raw());
+            if (response.status() == 400 || response.status() == 404 || response.status() == 409) {
+                return RefundResponse.rejected("Banka je odbila povracaj");
+            }
+            throw new BankUnavailableException();
+        }
+        BankRefundResponse refunded = response.body();
+        tx.executeWithoutResult(s -> repository.findByTransactionIdForUpdate(p.getTransactionId()).ifPresent(locked -> {
+            locked.setRefundReference(refunded.globalTransactionId());
+            locked.setRefundedAt(refunded.refundedAt());
+        }));
+        log.info("Transakcija {}: banka je izvrsila povracaj {} ({} {})", p.getTransactionId(),
+                refunded.globalTransactionId(), p.getAmount().toPlainString(), p.getCurrency());
+        return RefundResponse.completed(refunded.globalTransactionId());
     }
 
     // ---------------------------------------------------------------- rezervni mehanizmi

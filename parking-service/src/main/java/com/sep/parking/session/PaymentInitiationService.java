@@ -72,7 +72,7 @@ public class PaymentInitiationService {
             throw ApiException.unavailable("PSP_UNAVAILABLE",
                     "Servis za plaćanje trenutno nije dostupan. Nalog je sačuvan — pokušajte ponovo.");
         } catch (PspException.Rejected e) {
-            tx.executeWithoutResult(s -> markFailed(load(transactionId), TransactionStatus.ERROR, "PSP: " + e.code()));
+            tx.executeWithoutResult(s -> markFailed(lock(data.merchantOrderId()), TransactionStatus.ERROR, "PSP: " + e.code()));
             throw new ApiException(HttpStatus.BAD_GATEWAY, "PSP_REJECTED", rejectionMessage(e));
         }
 
@@ -82,7 +82,7 @@ public class PaymentInitiationService {
         if (mismatch) {
             log.error("PSP je vratio drugi iznos za {}: {} {} umesto {} {}", data.merchantOrderId(),
                     result.amount(), result.currency(), data.amount(), data.currency());
-            tx.executeWithoutResult(s -> markFailed(load(transactionId), TransactionStatus.ERROR,
+            tx.executeWithoutResult(s -> markFailed(lock(data.merchantOrderId()), TransactionStatus.ERROR,
                     "Iznos ili valuta se ne poklapaju sa PSP-om"));
             throw new ApiException(HttpStatus.BAD_GATEWAY, "AMOUNT_MISMATCH",
                     "Servis za plaćanje je vratio pogrešan iznos. Nalog je otkazan.");
@@ -92,7 +92,7 @@ public class PaymentInitiationService {
         return tx.execute(s -> {
             // zakljucavanje reda: dva istovremena zahteva sa istim requestId (dvostruki klik) oba stignu do PSP-a
             // (PSP je idempotentan), a ovde drugi ceka prvog i vraca njegov rezultat umesto CONCURRENT_UPDATE
-            PaymentTransaction t = transactions.lockByMerchantOrderId(data.merchantOrderId()).orElseThrow();
+            PaymentTransaction t = lock(data.merchantOrderId());
             t.getSession().getStatus();
             if (!t.getStatus().isOpen() || t.getRedirectUrl() != null) {
                 return response(t); // paralelni zahtev je vec upisao rezultat
@@ -111,6 +111,10 @@ public class PaymentInitiationService {
         });
     }
 
+    private PaymentTransaction lock(String merchantOrderId) {
+        return transactions.lockByMerchantOrderId(merchantOrderId).orElseThrow();
+    }
+
     private PaymentTransaction load(UUID id) {
         PaymentTransaction t = transactions.findById(id).orElse(null);
         if (t != null) {
@@ -121,6 +125,9 @@ public class PaymentInitiationService {
 
     /** Nalog koji PSP nije prihvatio ne moze aktivirati sesiju - sesija se otkazuje. */
     private void markFailed(PaymentTransaction t, TransactionStatus status, String reason) {
+        if (!t.getStatus().isOpen()) {
+            return; // paralelni zahtev ili potvrda PSP-a su vec zatvorili nalog
+        }
         t.setStatus(status);
         t.setFailureReason(reason.length() > 200 ? reason.substring(0, 200) : reason);
         ParkingSession session = t.getSession();

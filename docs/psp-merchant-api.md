@@ -127,6 +127,20 @@ python scripts/psp_merchant.py status PRK-20261112-AB12CD
 
 Otvorite `redirect_url` iz odgovora u pregledaču.
 
+## Refundacija
+
+`POST /transactions/{merchant_order_id}/refund`, telo `{"reason": "…"}`, ista zaglavlja i potpis kao ostali pozivi.
+Vraća se uvek pun iznos originalne transakcije, istom metodom plaćanja. Prvi zahtev vraća `202`, a ponovljen `200` i
+istu refundaciju:
+
+```json
+{ "refund_id": "…", "status": "PENDING", "amount": "60.00", "currency": "RSD", "payment_method": "CARD" }
+```
+
+`status` je `PENDING`, `COMPLETED` ili `REJECTED` (uz `failure_reason`). Kada je povraćaj izvršen, transakcija
+prelazi u `REFUNDED`, a klijent dobija webhook `REFUND_SUCCESS`. Greške: `404` (nepoznat nalog), `409 NOT_REFUNDABLE`
+(transakcija nije uspešno naplaćena), `409 REFUND_NOT_SUPPORTED` (metoda ne podržava povraćaj).
+
 ## Ugovor PSP Core ↔ plugin (za vlasnike metoda plaćanja)
 
 Core poziva `POST {plugin_base_url}/payments` sa zaglavljima `X-Psp-Timestamp` i `X-Psp-Signature`
@@ -167,5 +181,15 @@ Konačan rezultat plugin javlja sa `POST /internal/plugins/{CODE}/results` (isti
 `status`: `SUCCESS`, `FAILED`, `EXPIRED` ili `ERROR`. Core proverava da se iznos i valuta poklapaju sa
 inicijalizacijom. Ako se ne poklapaju, transakcija završava kao `ERROR`. Ponovljen rezultat se ignoriše, pa plugin
 sme da ga šalje dok ne dobije `2xx`. Putanja `/internal/**` nije dostupna kroz nginx PSP frontenda.
+
+**Povraćaj.** Plugin metode koja podržava refundaciju (`supports_refund`) mora imati i `POST {plugin_base_url}/refunds`
+(isti potpis, `path` = `/refunds`):
+
+```json
+{ "refundId": "…", "pspTransactionId": "…", "amount": 60.00, "currency": "RSD", "reason": "…" }
+```
+
+Odgovor je `{"status": "COMPLETED", "reference": "…"}` ili `{"status": "REJECTED", "message": "…"}`. Svaki drugi odgovor
+(npr. `503`) Core smatra privremenim i ponavlja zahtev, pa plugin mora biti idempotentan po `pspTransactionId`.
 
 Referentna implementacija je `card-plugin` (vidi [card-payment.md](card-payment.md)).

@@ -1,6 +1,7 @@
 package com.sep.parking.extension;
 
 import com.sep.parking.common.config.ParkingTime;
+import com.sep.parking.notification.NotificationScheduler;
 import com.sep.parking.session.ParkingSession;
 import com.sep.parking.session.ParkingSessionRepository;
 import com.sep.parking.session.SessionAudit;
@@ -39,10 +40,13 @@ public class ExtensionApplier {
 
     private final ParkingSessionRepository sessions;
     private final SessionAudit audit;
+    private final NotificationScheduler notifications;
 
-    public ExtensionApplier(ParkingSessionRepository sessions, SessionAudit audit) {
+    public ExtensionApplier(ParkingSessionRepository sessions, SessionAudit audit,
+                            NotificationScheduler notifications) {
         this.sessions = sessions;
         this.audit = audit;
+        this.notifications = notifications;
     }
 
     /**
@@ -67,6 +71,7 @@ public class ExtensionApplier {
                 // posao isteka jos nije stigao do ove sesije
                 session.setStatus(SessionStatus.EXPIRED);
                 session.setClosedAt(session.getEndsAt());
+                notifications.cancel(session.getId());
                 audit.record(session, SessionStatus.ACTIVE, null, "SESSION_EXPIRED",
                         "Isteklo plaćeno vreme parkiranja", StatusActor.SYSTEM);
             }
@@ -118,8 +123,12 @@ public class ExtensionApplier {
             // potvrda je stigla toliko kasno da je i produzeno vreme proslo
             session.setStatus(SessionStatus.EXPIRED);
             session.setClosedAt(newEnd);
+            notifications.cancel(session.getId());
             audit.record(session, SessionStatus.ACTIVE, null, "SESSION_EXPIRED", "Isteklo plaćeno vreme parkiranja",
                     StatusActor.SYSTEM);
+        } else {
+            // zakazano obavestenje o isteku prelazi na novi kraj
+            notifications.schedule(session);
         }
         log.info("Sesija {} produzena za {} min do {} (nalog {})", session.getId(), minutes, newEnd,
                 tx.getMerchantOrderId());

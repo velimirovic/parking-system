@@ -15,6 +15,7 @@ checkout PSP-a. Sesija se aktivira **isključivo** posle potvrde uspešnog plać
 | `parking_location` | lokacije u zoni (broj mesta) |
 | `parking_session` | vozilo (i oznaka u trenutku kupovine), zona, lokacija, period, ukupni iznos, valuta, broj produženja, status, `@Version` |
 | `payment_transaction` | jedna transakcija prema PSP-u (kupovina ili produženje): `merchant_order_id`, iznos, valuta, status, `psp_transaction_id`, `global_transaction_id`, način plaćanja, `redirect_url`, rok plaćanja, ključ idempotentnosti |
+| `session_notification` | zakazana i poslata obaveštenja o isteku (najviše jedno zakazano po sesiji) |
 | `session_status_log` | nepromenljiv trag svih promena statusa sesije (ko, kada, zašto, koja transakcija) |
 
 Statusi sesije: `PENDING_PAYMENT → ACTIVE → EXPIRED`, odnosno `PENDING_PAYMENT → CANCELLED`.
@@ -70,6 +71,7 @@ Greške su RFC 9457 `ProblemDetail` sa poljima `code` i `detail` (i `fields` za 
 | `GET/POST /vehicles`, `PUT/DELETE /vehicles/{id}` | vozila (brisanje nije moguće dok vozilo ima sesiju ili plaćanje u toku) |
 | `POST /sessions/quote` | obračun i provera pravila (ništa ne kreira) |
 | `POST /sessions` | kreiranje naloga + inicijalizacija transakcije na PSP-u, vraća `redirectUrl` |
+| `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read` | obaveštenja o isteku |
 | `GET /sessions/current` | aktivne sesije i nalozi koji čekaju plaćanje |
 | `GET /sessions/{id}` | sesija sa transakcijama i tragom statusa |
 | `GET /sessions/orders/{merchantOrderId}` | stanje naloga za stranicu statusa plaćanja |
@@ -96,3 +98,8 @@ Greške su RFC 9457 `ProblemDetail` sa poljima `code` i `detail` (i `fields` za 
 
 Potvrda plaćanja (webhook PSP-a i provera statusa), pravila aktivacije, refundacija i dijagram sekvence su
 opisani u [session-activation.md](session-activation.md).
+
+## Produženje, obaveštenja i refundacija
+
+Pravila produženja, paralelni zahtevi, istek sesije tokom plaćanja, obaveštenja o isteku i povraćaj novca su opisani u
+[session-extension.md](session-extension.md).

@@ -39,6 +39,16 @@ public class ExtensionRules {
         this.pricing = pricing;
     }
 
+    /** Da li se sesija u ovom trenutku uopste moze produziti (dugme uz obavestenje o isteku). */
+    public static boolean mayExtend(ParkingSession session, Instant now) {
+        ParkingZone zone = session.getZone();
+        return session.getStatus() == SessionStatus.ACTIVE && session.getEndsAt().isAfter(now)
+                && zone.isExtensionAllowed()
+                && (zone.getMaxExtensions() == null || session.getExtensionCount() < zone.getMaxExtensions())
+                && (zone.getMaxTotalMinutes() == null || session.getDurationMinutes()
+                        + zone.getDurationStepMinutes() <= zone.getMaxTotalMinutes());
+    }
+
     public ExtensionQuote evaluate(ParkingSession session, ParkingZone zone, int durationMinutes, Instant now,
                                    PaymentSummary pendingPayment) {
         Instant from = session.getEndsAt();

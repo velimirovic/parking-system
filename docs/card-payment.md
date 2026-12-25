@@ -64,6 +64,9 @@ razmakom, a PSP može i sam da proveri status.
   je `ERROR`, a ne uspeh.
 - Ako banka ne javi rezultat, plugin posle isteka forme sam proverava status kod banke.
 - Rezultat prosleđuje Core-u, a ponavlja slanje dok ga Core ne potvrdi.
+- Povraćaj (`POST /refunds`) šalje banci na `POST /payment-requests/refund` i čuva oznaku povraćaja, pa se ponovljen
+  zahtev Core-a ne izvršava dvaput. Banka oslobađa tačno rezervisan iznos u valuti računa kupca
+  (vidi [session-extension.md](session-extension.md#refundacija)).
 - Svoju tabelu `card_payment` čuva u šemi `card_plugin` baze PSP-a.
 
 ## Test podaci (demo)

@@ -2,11 +2,12 @@ import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { Logo } from './logo';
+import { NotificationBell } from './notification-bell';
 
 /** Okvir aplikacije: tamno zaglavlje sa navigacijom (P02-P06). */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, NotificationBell],
   template: `
     <div class="shell">
       <header class="top">
@@ -19,6 +20,7 @@ import { Logo } from './logo';
             <a class="nav" routerLink="/istorija" routerLinkActive="on">Istorija</a>
             <a class="nav" routerLink="/vozila" routerLinkActive="on">Vozila i obaveštenja</a>
           </nav>
+          <app-notification-bell class="bell" />
           <div class="user">
             <button
               type="button"
@@ -81,8 +83,11 @@ import { Logo } from './logo';
       border-bottom-color: #ffffff;
       font-weight: 500;
     }
-    .user {
+    .bell {
       margin-left: auto;
+    }
+    .user {
+      margin-left: -32px;
       position: relative;
     }
     .avatar {
@@ -137,6 +142,9 @@ import { Logo } from './logo';
       .top-in {
         padding: 0 16px;
         gap: 16px;
+      }
+      .user {
+        margin-left: 0;
       }
       .nav-list {
         gap: 18px;

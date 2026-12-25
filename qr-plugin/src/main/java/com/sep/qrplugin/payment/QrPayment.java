@@ -48,6 +48,8 @@ public class QrPayment {
     private int coreAttempts;
     private Instant nextCoreAttemptAt;
     private Instant nextStatusCheckAt;
+    private String refundReference;
+    private Instant refundedAt;
     private Instant createdAt;
     private Instant updatedAt;
 

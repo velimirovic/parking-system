@@ -8,6 +8,7 @@ import {
   ExtensionQuote,
   ExtensionRequest,
   HistoryResponse,
+  NotificationsResponse,
   OrderResponse,
   ParkingSession,
   PaymentRow,
@@ -83,6 +84,17 @@ export class ParkingApi {
 
   session(id: string) {
     return firstValueFrom(this.http.get<ParkingSession>(`${this.api}/sessions/${id}`));
+  }
+
+  // ---------- obavestenja ----------
+  notifications() {
+    return firstValueFrom(this.http.get<NotificationsResponse>(`${this.api}/notifications`));
+  }
+
+  /** Bez id-a oznacava sva obavestenja kao procitana. */
+  markNotificationsRead(id?: string) {
+    const path = id ? `/notifications/${id}/read` : '/notifications/read';
+    return firstValueFrom(this.http.post<void>(`${this.api}${path}`, {}));
   }
 
   order(merchantOrderId: string) {

@@ -1,6 +1,7 @@
 package com.sep.parking.session;
 
 import com.sep.parking.extension.ExtensionApplier;
+import com.sep.parking.notification.NotificationScheduler;
 import com.sep.parking.transaction.PaymentTransaction;
 import com.sep.parking.transaction.PaymentTransactionRepository;
 import com.sep.parking.transaction.RefundStatus;
@@ -42,14 +43,17 @@ public class PaymentOutcomeService {
     private final ParkingSessionRepository sessions;
     private final SessionAudit audit;
     private final ExtensionApplier extensions;
+    private final NotificationScheduler notifications;
     private final Clock clock;
 
     public PaymentOutcomeService(PaymentTransactionRepository transactions, ParkingSessionRepository sessions,
-                                 SessionAudit audit, ExtensionApplier extensions, Clock clock) {
+                                 SessionAudit audit, ExtensionApplier extensions,
+                                 NotificationScheduler notifications, Clock clock) {
         this.transactions = transactions;
         this.sessions = sessions;
         this.audit = audit;
         this.extensions = extensions;
+        this.notifications = notifications;
         this.clock = clock;
     }
 
@@ -67,6 +71,10 @@ public class PaymentOutcomeService {
         ParkingSession session = tx.getSession();
         Instant now = clock.instant();
         fillDetails(tx, result);
+
+        if (result.status() == TransactionStatus.REFUNDED) {
+            return refunded(tx, session, result, actor, source, now);
+        }
 
         // ---------- konacan status je vec upisan ----------
         if (!tx.getStatus().isOpen()) {
@@ -155,6 +163,7 @@ public class PaymentOutcomeService {
                         + (tx.getGlobalTransactionId() == null ? "" : " · " + tx.getGlobalTransactionId())
                         + " · " + source,
                 actor);
+        notifications.schedule(session);
         log.info("Aktivirana sesija {} (nalog {}) do {}", session.getId(), merchantOrderId, session.getEndsAt());
         return PaymentOutcome.ACTIVATED;
     }
@@ -176,6 +185,26 @@ public class PaymentOutcomeService {
         if (t.isBefore(tx.getCreatedAt())) t = tx.getCreatedAt();
         if (t.isAfter(now)) t = now;
         return t;
+    }
+
+    /** Povracaj je izvrsen na PSP-u (webhook REFUND_SUCCESS ili provera refundacije). */
+    private PaymentOutcome refunded(PaymentTransaction tx, ParkingSession session, PaymentResult result,
+                                    StatusActor actor, String source, Instant now) {
+        if (tx.getRefundStatus() == RefundStatus.REFUNDED) {
+            return PaymentOutcome.DUPLICATE;
+        }
+        tx.setStatus(TransactionStatus.REFUNDED);
+        tx.setRefundStatus(RefundStatus.REFUNDED);
+        tx.setRefundedAt(now);
+        tx.setRefundNextAttemptAt(null);
+        tx.setRefundError(null);
+        cancel(session, tx, "PAYMENT_REFUNDED", "Uplata je vraćena pre aktiviranja sesije · " + source, actor, now);
+        audit.record(session, session.getStatus(), tx.getId(), "REFUND_COMPLETED",
+                "Vraćeno " + SessionCreationService.money(result.amount() == null ? tx.getAmount() : result.amount())
+                        + " " + (result.currency() == null ? tx.getCurrency() : result.currency())
+                        + " istim načinom plaćanja · " + source, actor);
+        log.info("Refundiran nalog {}", tx.getMerchantOrderId());
+        return PaymentOutcome.REFUNDED;
     }
 
     private void cancel(ParkingSession session, PaymentTransaction tx, String event, String note, StatusActor actor,

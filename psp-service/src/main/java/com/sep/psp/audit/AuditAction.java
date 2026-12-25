@@ -25,6 +25,8 @@ public final class AuditAction {
     public static final String MERCHANT_API_AUTH_FAILED = "MERCHANT_API_AUTH_FAILED";
     public static final String TX_INIT = "TX_INIT";
     public static final String TX_STATUS_CHANGE = "TX_STATUS_CHANGE";
+    public static final String REFUND_REQUEST = "REFUND_REQUEST";
+    public static final String REFUND_REJECTED = "REFUND_REJECTED";
 
     private AuditAction() {
     }

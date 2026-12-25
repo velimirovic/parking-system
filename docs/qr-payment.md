@@ -104,6 +104,10 @@ Kupac plaća na telefonu, ne na stranici koju PSP prati, pa plugin ne zavisi sam
 - STAN, iznos i valuta iz rezultata moraju se poklapati sa poslatim, inače je ishod `ERROR`;
 - rezultat se Core-u šalje ponovo dok ga Core ne potvrdi.
 
+Povraćaj (`POST /refunds`) šalje banci na `POST /payment-requests/refund` i čuva oznaku povraćaja, pa se ponovljen
+zahtev Core-a ne izvršava dvaput. Banka oslobađa tačno rezervisan iznos u valuti računa kupca
+(vidi [session-extension.md](session-extension.md#refundacija)).
+
 Stranica banke (`/ips/…`) svake 3 s proverava status zahteva i, kada se zatvori, vraća kupca na PSP rezultat.
 Parking sistem sesiju aktivira isključivo na osnovu webhook-a ili provere statusa, kao kod kartice.
 

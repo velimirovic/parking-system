@@ -68,3 +68,11 @@ app:
   sessions:
     # koliko cesto se aktivne sesije kojima je proslo vreme oznacavaju kao istekle
     expiry-check-millis: 30000
+
+  notifications:
+    # koliko cesto se salju dospela obavestenja o isteku
+    interval-millis: 10000
+
+  refunds:
+    # koliko cesto se PSP-u salju refundacije (jedna refundacija se ponavlja sa rastucim razmakom, 15 s - 30 min)
+    interval-millis: 10000

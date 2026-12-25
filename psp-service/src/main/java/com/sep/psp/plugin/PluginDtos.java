@@ -12,6 +12,9 @@ import java.util.UUID;
  * kod spoljnog sistema (banka, PayPal, testnet) i vraca adresu na koju se kupac preusmerava.
  * Zahtev je potpisan zaglavljima {@code X-Psp-Timestamp} i {@code X-Psp-Signature}
  * (HMAC-SHA256 kanonskog zahteva deljenom tajnom PSP-a i plugin-ova).
+ *
+ * <p>Povracaj: {@code POST {plugin_base_url}/refunds} sa {@link RefundRequest}, isti potpis. Plugin mora biti
+ * idempotentan po pspTransactionId - ponovljen zahtev vraca ishod prvog i ne vraca novac dvaput.
  */
 public final class PluginDtos {
 
@@ -50,14 +53,40 @@ public final class PluginDtos {
      * statusa (GET {plugin}/payments/{id}). Status PENDING znaci da placanje jos nije zavrseno.
      */
     public record PluginResult(
-            java.util.UUID pspTransactionId,
+            UUID pspTransactionId,
             String status,
-            java.math.BigDecimal amount,
+            BigDecimal amount,
             String currency,
             String stan,
             java.time.Instant pspTimestamp,
             String globalTransactionId,
             java.time.Instant acquirerTimestamp,
             String responseCode) {
+    }
+
+    /** Povracaj celog iznosa transakcije koju je ovaj plugin naplatio. */
+    public record RefundRequest(
+            UUID refundId,
+            UUID pspTransactionId,
+            BigDecimal amount,
+            String currency,
+            String reason) {
+    }
+
+    /**
+     * @param status    COMPLETED kada je novac vracen, REJECTED kada spoljni sistem trajno odbije povracaj;
+     *                  svaki drugi status (npr. PENDING) znaci da ce Core ponovo pitati
+     * @param reference oznaka povracaja u spoljnom sistemu
+     * @param message   razlog odbijanja (bez osetljivih podataka)
+     */
+    public record RefundResponse(String status, String reference, String message) {
+
+        public boolean completed() {
+            return "COMPLETED".equals(status);
+        }
+
+        public boolean rejected() {
+            return "REJECTED".equals(status);
+        }
     }
 }
