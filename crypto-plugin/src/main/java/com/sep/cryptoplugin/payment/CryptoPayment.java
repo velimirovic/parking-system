@@ -32,6 +32,13 @@ public class CryptoPayment {
     private String address;
     private Instant rateLockedUntil;
     private String status;
+    private String globalTransactionId;
+    private Instant acquirerTimestamp;
+    private String responseCode;
+    private Instant nextCheckAt;
+    private Instant coreNotifiedAt;
+    private int coreAttempts;
+    private Instant nextCoreAttemptAt;
     private Instant createdAt;
     private Instant updatedAt;
 

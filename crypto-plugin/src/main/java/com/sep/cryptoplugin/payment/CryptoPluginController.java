@@ -15,6 +15,7 @@ import com.sep.cryptoplugin.common.PluginProperties;
 import com.sep.cryptoplugin.common.SignedRequests;
 import com.sep.cryptoplugin.payment.Dtos.InitiateRequest;
 import com.sep.cryptoplugin.payment.Dtos.InitiateResponse;
+import com.sep.cryptoplugin.payment.Dtos.PaymentResult;
 import com.sep.cryptoplugin.payment.Dtos.PaymentView;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,6 +41,13 @@ public class CryptoPluginController {
         } catch (ExternalServiceException e) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "RATES_UNAVAILABLE", "Kursna lista nije dostupna");
         }
+    }
+
+    /** Ugovor plugin-a: PSP Core proverava status kada rezultat nije stigao (specijalni slucaj 2). */
+    @GetMapping("/payments/{transactionId}")
+    public PaymentResult status(@PathVariable UUID transactionId, HttpServletRequest request) {
+        verify(request, "/payments/" + transactionId, "");
+        return service.status(transactionId).orElseThrow(() -> ApiException.notFound("Placanje ne postoji"));
     }
 
     /** Podaci za stranicu kupca. Bez prijave: pristup je vezan za nasumican UUID transakcije, kao i checkout. */

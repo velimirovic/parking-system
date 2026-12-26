@@ -2,6 +2,7 @@ package com.sep.cryptoplugin.payment;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -35,6 +36,22 @@ public final class Dtos {
         }
     }
 
+    // ---------- plugin -> PSP Core ----------
+
+    /**
+     * Rezultat placanja. status: SUCCESS, FAILED, EXPIRED ili PENDING. Iznos i valuta su iz porudzbine (ne u BTC),
+     * jer ih Core poredi sa svojom transakcijom; globalTransactionId je txid uplate na mrezi.
+     */
+    public record PaymentResult(
+            UUID pspTransactionId,
+            String status,
+            BigDecimal amount,
+            String currency,
+            String globalTransactionId,
+            Instant acquirerTimestamp,
+            String responseCode) {
+    }
+
     // ---------- stranica kupca ----------
 
     /** amountBtc je tekst sa 8 decimala, da ga pregledac ne bi zaokruzio. */
@@ -49,6 +66,10 @@ public final class Dtos {
             Instant rateLockedUntil,
             Instant serverTime,
             int requiredConfirmations,
-            String status) {
+            String status,
+            List<DepositView> deposits) {
+    }
+
+    public record DepositView(String txid, String amountBtc, int confirmations, String status) {
     }
 }

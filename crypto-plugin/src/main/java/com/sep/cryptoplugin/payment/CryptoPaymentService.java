@@ -4,20 +4,23 @@ import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
 import com.sep.cryptoplugin.common.ApiException;
 import com.sep.cryptoplugin.common.PluginProperties;
+import com.sep.cryptoplugin.payment.Dtos.DepositView;
 import com.sep.cryptoplugin.payment.Dtos.InitiateRequest;
 import com.sep.cryptoplugin.payment.Dtos.InitiateResponse;
+import com.sep.cryptoplugin.payment.Dtos.PaymentResult;
 import com.sep.cryptoplugin.payment.Dtos.PaymentView;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-/** Otvaranje kripto placanja i prikaz kupcu. */
+/** Otvaranje kripto placanja, status za PSP Core i prikaz kupcu. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -26,6 +29,7 @@ public class CryptoPaymentService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final CryptoPaymentRepository repository;
+    private final CryptoDepositRepository deposits;
     private final ExchangeRates rates;
     private final CryptoWallet wallet;
     private final PluginProperties properties;
@@ -59,6 +63,7 @@ public class CryptoPaymentService {
         p.setAddress(wallet.address(request.merchantId(), p.getKeyIndex()));
         p.setRateLockedUntil(request.expiresAt().isBefore(lock) ? request.expiresAt() : lock);
         p.setStatus("PENDING");
+        p.setNextCheckAt(Instant.now());
         repository.save(p);
         log.info("Transakcija {}: otvoreno kripto placanje {} {} = {} sat na {}", p.getTransactionId(),
                 p.getAmount().toPlainString(), p.getCurrency(), sats, p.getAddress());
@@ -72,7 +77,26 @@ public class CryptoPaymentService {
         return new PaymentView(properties.network(), p.getAddress(), btc,
                 QrCode.svgDataUrl("bitcoin:" + p.getAddress() + "?amount=" + btc),
                 p.getAmount(), p.getCurrency(), p.getExchangeRate(), p.getRateLockedUntil(), Instant.now(),
-                properties.requiredConfirmations(), p.getStatus());
+                properties.requiredConfirmations(), p.getStatus(),
+                deposits.findByTransactionIdOrderByFirstSeenAtAscVoutAsc(transactionId).stream()
+                        .map(d -> new DepositView(d.getTxid(), ExchangeRates.toBtc(d.getAmountSats()).toPlainString(),
+                                d.getConfirmations(), d.getStatus()))
+                        .toList());
+    }
+
+    /** Status za PSP Core (GET /payments/{id}) kada rezultat nije stigao na vreme. */
+    public Optional<PaymentResult> status(UUID transactionId) {
+        return repository.findById(transactionId).map(CryptoPaymentService::result);
+    }
+
+    static PaymentResult result(CryptoPayment p) {
+        String status = switch (p.getStatus()) {
+            case "APPROVED" -> "SUCCESS";
+            case "DECLINED" -> "FAILED";
+            default -> p.getStatus(); // PENDING, EXPIRED
+        };
+        return new PaymentResult(p.getTransactionId(), status, p.getAmount(), p.getCurrency(),
+                p.getGlobalTransactionId(), p.getAcquirerTimestamp(), p.getResponseCode());
     }
 
     private String pageUrl(UUID transactionId) {
