@@ -42,7 +42,7 @@
           @if (m.lastActive) {
             <span class="last">Poslednja aktivna — ne može se isključiti</span>
           }
-          @if (m.subscribed) {
+          @if (m.subscribed && fieldsFor(m.code).length > 0) {
             <button type="button" class="link" (click)="startConfig(m)">
               {{ editingConfig() === m.code ? 'Zatvori podešavanje' : 'Podesi parametre' }}
             </button>
