@@ -97,8 +97,8 @@ public class DemoDataSeeder implements ApplicationRunner {
         // QR ide preko iste banke prodavca kao kartica: banka zna racun i naziv prodavca za MERCHANT_ID
         subscribe(parking, methods.get("QR"), true, Map.of("bankMerchantId", "BNK-PSP-007781"));
         subscribe(parking, methods.get("PAYPAL"), false, Map.of("clientId", "AXd-sandbox-parking-client-91F"));
-        subscribe(parking, methods.get("CRYPTO"), true,
-                Map.of("walletAddress", "tb1qparking7x9m2k4d8w3s0vq5f6n1zr2a8c3"));
+        // kripto nema konfiguraciju: crypto-plugin svakom klijentu daje njegovu granu novcanika
+        subscribe(parking, methods.get("CRYPTO"), true, Map.of());
         admin(parking, "ana.jovanovic@maluvufy.rs", "Ana Jovanović");
 
         Merchant webshop = merchant("Demo Webshop", 100, MerchantStatus.ACTIVE, null, null,

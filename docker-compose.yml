@@ -137,6 +137,24 @@ services:
     depends_on:
       psp-db: { condition: service_healthy }
 
+  crypto-plugin:
+    build: ./crypto-plugin
+    environment:
+      DB_URL: jdbc:postgresql://psp-db:5432/psp_db
+      DB_USERNAME: ${PSP_DB_USER}
+      DB_PASSWORD: ${PSP_DB_PASSWORD}
+      PSP_CORE_URL: http://psp-service:8082
+      CHECKOUT_BASE_URL: ${PSP_CHECKOUT_BASE_URL:-http://localhost:4201}
+      MEMPOOL_URL: ${CRYPTO_MEMPOOL_URL:-https://mempool.space/testnet4}
+      EXCHANGE_RATES_URL: ${CRYPTO_RATES_URL:-https://api.coinbase.com/v2/exchange-rates?currency=BTC}
+      REQUIRED_CONFIRMATIONS: ${CRYPTO_CONFIRMATIONS:-1}
+      # Tajna novcanika nema razvojnu vrednost: bez nje se plugin ne pokrece (ostale metode rade)
+      WALLET_SEED: ${CRYPTO_WALLET_SEED:-}
+      PLUGIN_SHARED_SECRET: ${PSP_PLUGIN_SHARED_SECRET:-dev-only-plugin-secret-change-me-0123456789}
+    ports: ["9104:9104"]
+    depends_on:
+      psp-db: { condition: service_healthy }
+
   bank-service:
     build: ./bank-service
     environment:
