@@ -10,8 +10,8 @@ Sistem čine tri nezavisna sistema. Svaki ima svoj backend, frontend i bazu:
 | Payment Service Provider | `psp-service` · :8082 | `psp-frontend` · :4201 | `psp-db` · :5434 |
 | Banka (Acquirer / Issuer) | `bank-service` · :8083 | `bank-frontend` · :4202 | `bank-db` · :5435 |
 
-PSP metode plaćanja su zasebni plugin servisi: `card-plugin` · :9101 (šema `card_plugin` u `psp-db`) i
-`qr-plugin` · :9102 (šema `qr_plugin`). Mobilna aplikacija banke kupca (IPS skeniraj i plati) je `bank-mobile` · :4203.
+PSP metode plaćanja su zasebni plugin servisi: `card-plugin` · :9101 (šema `card_plugin` u `psp-db`),
+`qr-plugin` · :9102 (šema `qr_plugin`) i `crypto-plugin` · :9104 (šema `crypto_plugin`). Mobilna aplikacija banke kupca (IPS skeniraj i plati) je `bank-mobile` · :4203.
 
 
 ## Tehnologije
@@ -28,7 +28,7 @@ PSP metode plaćanja su zasebni plugin servisi: `card-plugin` · :9101 (šema `c
 Potrebno: Docker Desktop (pokrenut).
 
 ```bash
-cp .env.example .env          # samo prvi put
+cp .env.example .env          # samo prvi put; za kripto upisati CRYPTO_WALLET_SEED (openssl rand -hex 32)
 docker compose up -d --build  # ceo sistem
 ```
 
@@ -123,6 +123,12 @@ Tok, format QR koda (NBS IPS), kurs u realnom vremenu i mobilna aplikacija su op
 [docs/qr-payment.md](docs/qr-payment.md). Najkraća proba: `python scripts/psp_merchant.py init --amount 12.50 --currency EUR`,
 otvoriti `redirect_url`, izabrati „IPS QR kod” i skenirati kod u aplikaciji http://localhost:4203 (`petar` / `Kupac-2026!`).
 Ceo tok bez pregledača: `python scripts/qr_payment_e2e.py`.
+
+### Plaćanje kriptovalutom
+
+Bitcoin na testnoj mreži testnet4: kurs u realnom vremenu, posebna adresa za svako plaćanje, praćenje potvrda i
+povraćaj su opisani u [docs/crypto-payment.md](docs/crypto-payment.md). Ceo tok bez novčanika i čekanja na blokove:
+`python scripts/crypto_payment_e2e.py`.
 
 ### Produženje sesije i specijalni slučajevi
 
