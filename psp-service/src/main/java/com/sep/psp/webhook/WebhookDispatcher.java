@@ -6,12 +6,15 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -29,6 +32,9 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * Isporuka webhook-ova iz outbox-a (WEBHOOK_DELIVERY) klijentima PSP-a.
  *
+ * <p>Svaki klijent ima najvise {@link #MAX_PER_MERCHANT} istovremenih slanja, u sopstvenim nitima. Spor endpoint
+ * jednog klijenta zauzima samo njegova mesta, pa ostali dobijaju obavestenja bez cekanja (test performansi 3).
+ *
  * <p>Zapisi se preuzimaju sa {@code FOR UPDATE SKIP LOCKED} i "zakupljuju" pomeranjem next_attempt_at,
  * pa vise instanci PSP-a moze da radi istovremeno bez duplog slanja istog zapisa. Ako instanca padne
  * usred slanja, zakup istekne i druga instanca ponovi isporuku (klijent obradjuje webhook idempotentno).
@@ -42,7 +48,7 @@ import lombok.extern.slf4j.Slf4j;
 public class WebhookDispatcher {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
-    private static final int BATCH = 20;
+    private static final int MAX_PER_MERCHANT = 8;
     private static final int LEASE_SECONDS = 60;
     private static final long MAX_BACKOFF_SECONDS = 3600;
 
@@ -53,8 +59,9 @@ public class WebhookDispatcher {
     private final AesGcmEncryptor encryptor;
     private final TransactionTemplate tx;
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
-    // slanje ka razlicitim klijentima ide paralelno - jedan spor klijent ne zadrzava ostale u istoj seriji
-    private final ExecutorService executor = Executors.newFixedThreadPool(8);
+    // broj niti ogranicava MAX_PER_MERCHANT, pa pool nema svoj limit koji bi spor klijent mogao da potrosi
+    private final ExecutorService executor = Executors.newCachedThreadPool();
+    private final Map<UUID, AtomicInteger> workers = new ConcurrentHashMap<>();
 
     public WebhookDispatcher(JdbcTemplate jdbc, WebhookDeliveryRepository repository,
                              PspTransactionRepository transactionRepository, MerchantRepository merchantRepository,
@@ -67,39 +74,50 @@ public class WebhookDispatcher {
         this.tx = new TransactionTemplate(transactionManager);
     }
 
-    /** Puna serija znaci da verovatno ceka jos webhook-ova, pa se nastavlja bez pauze (test opterecenja). */
+    /** Pokrece slanje za klijente koji imaju dospele webhook-ove; ne ceka da se slanje zavrsi. */
     @Scheduled(fixedDelay = 500, initialDelay = 10_000)
     public void dispatch() {
-        while (dispatchBatch() == BATCH && !Thread.currentThread().isInterrupted()) {
-            // sledeca serija
+        jdbc.query("""
+                select t.merchant_id, count(*) as due
+                  from webhook_delivery d join psp_transaction t on t.id = d.transaction_id
+                 where d.status = 'PENDING' and not d.simulated and d.next_attempt_at <= now()
+                 group by t.merchant_id
+                """, (RowCallbackHandler) row -> startWorkers(row.getObject("merchant_id", UUID.class), row.getInt("due")));
+    }
+
+    private void startWorkers(UUID merchantId, int due) {
+        AtomicInteger active = workers.computeIfAbsent(merchantId, id -> new AtomicInteger());
+        // nove radnike pokrece samo nit rasporedjivaca, pa provera i uvecanje ne moraju biti jedna operacija
+        while (active.get() < Math.min(MAX_PER_MERCHANT, due)) {
+            active.incrementAndGet();
+            executor.execute(() -> {
+                try {
+                    for (UUID id = lease(merchantId); id != null && !executor.isShutdown(); id = lease(merchantId)) {
+                        deliver(id);
+                    }
+                } catch (RuntimeException e) {
+                    log.warn("Slanje webhook-ova klijentu {} je prekinuto: {}", merchantId, e.toString());
+                } finally {
+                    active.decrementAndGet();
+                }
+            });
         }
     }
 
-    private int dispatchBatch() {
-        List<UUID> leased = tx.execute(status -> jdbc.queryForList("""
+    /** Preuzima jedan dospeo webhook klijenta, ili null ako ih vise nema. */
+    private UUID lease(UUID merchantId) {
+        return jdbc.queryForList("""
                 update webhook_delivery
                    set next_attempt_at = now() + make_interval(secs => ?)
-                 where id in (select id from webhook_delivery
-                               where status = 'PENDING' and not simulated and next_attempt_at <= now()
-                               order by next_attempt_at
-                               limit ?
-                               for update skip locked)
+                 where id = (select d.id
+                               from webhook_delivery d join psp_transaction t on t.id = d.transaction_id
+                              where d.status = 'PENDING' and not d.simulated and d.next_attempt_at <= now()
+                                and t.merchant_id = ?
+                              order by d.next_attempt_at
+                              limit 1
+                              for update of d skip locked)
                 returning id
-                """, UUID.class, LEASE_SECONDS, BATCH));
-        if (leased == null || leased.isEmpty()) {
-            return 0;
-        }
-        List<java.util.concurrent.Callable<Void>> jobs = leased.stream()
-                .<java.util.concurrent.Callable<Void>>map(id -> () -> {
-                    deliver(id);
-                    return null;
-                }).toList();
-        try {
-            executor.invokeAll(jobs);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        return leased.size();
+                """, UUID.class, LEASE_SECONDS, merchantId).stream().findFirst().orElse(null);
     }
 
     private void deliver(UUID deliveryId) {
