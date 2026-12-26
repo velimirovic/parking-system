@@ -15,7 +15,7 @@ import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** Citanje testne mreze preko Esplora API-ja (mempool.space). */
+/** Citanje testne mreze i slanje transakcija preko Esplora API-ja (mempool.space). */
 @Component
 @RequiredArgsConstructor
 public class BitcoinApi {
@@ -56,6 +56,32 @@ public class BitcoinApi {
     public Instant mempoolTime(String txid) {
         long seconds = json("/api/v1/transaction-times?txId%5B%5D=" + txid).path(0).asLong(0);
         return seconds == 0 ? null : Instant.ofEpochSecond(seconds);
+    }
+
+    /** Naknada u sat/vB koja se ocekuje da udje u jedan od narednih blokova. */
+    public int feeRate() {
+        return Math.max(1, json("/api/v1/fees/recommended").path("halfHourFee").asInt(1));
+    }
+
+    /** @return null ako mreza ne poznaje transakciju, inace da li je u bloku */
+    public Boolean confirmed(String txid) {
+        HttpResponse<String> response = HttpCalls.send(HttpRequest.newBuilder(uri("/api/tx/" + txid + "/status")));
+        if (response.statusCode() == 404) {
+            return null;
+        }
+        if (response.statusCode() != 200) {
+            throw new ExternalServiceException("Blockchain API je vratio HTTP " + response.statusCode(), null);
+        }
+        return objectMapper.readTree(response.body()).path("confirmed").asBoolean(false);
+    }
+
+    public void broadcast(String rawTx) {
+        HttpResponse<String> response = HttpCalls.send(HttpRequest.newBuilder(uri("/api/tx"))
+                .header("Content-Type", "text/plain")
+                .POST(HttpRequest.BodyPublishers.ofString(rawTx)));
+        if (response.statusCode() != 200) {
+            throw new ExternalServiceException("Mreza je odbila transakciju: " + response.body(), null);
+        }
     }
 
     private JsonNode json(String path) {

@@ -36,6 +36,19 @@ public final class Dtos {
         }
     }
 
+    /** Povracaj celog iznosa placanja; idempotentno po pspTransactionId. */
+    public record RefundRequest(UUID pspTransactionId, BigDecimal amount, String currency) {
+    }
+
+    /** status: COMPLETED (povracaj je potvrdjen na mrezi), PENDING (Core pita ponovo) ili REJECTED. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record RefundResponse(String status, String reference, String message) {
+
+        static RefundResponse rejected(String message) {
+            return new RefundResponse("REJECTED", null, message);
+        }
+    }
+
     // ---------- plugin -> PSP Core ----------
 
     /**
@@ -70,6 +83,6 @@ public final class Dtos {
             List<DepositView> deposits) {
     }
 
-    public record DepositView(String txid, String amountBtc, int confirmations, String status) {
+    public record DepositView(String txid, String amountBtc, int confirmations, String status, String returnTxid) {
     }
 }

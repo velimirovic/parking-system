@@ -17,6 +17,8 @@ import com.sep.cryptoplugin.payment.Dtos.InitiateRequest;
 import com.sep.cryptoplugin.payment.Dtos.InitiateResponse;
 import com.sep.cryptoplugin.payment.Dtos.PaymentResult;
 import com.sep.cryptoplugin.payment.Dtos.PaymentView;
+import com.sep.cryptoplugin.payment.Dtos.RefundRequest;
+import com.sep.cryptoplugin.payment.Dtos.RefundResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +50,13 @@ public class CryptoPluginController {
     public PaymentResult status(@PathVariable UUID transactionId, HttpServletRequest request) {
         verify(request, "/payments/" + transactionId, "");
         return service.status(transactionId).orElseThrow(() -> ApiException.notFound("Placanje ne postoji"));
+    }
+
+    /** Ugovor plugin-a: PSP Core trazi povracaj placanja (idempotentno po pspTransactionId). */
+    @PostMapping(path = "/refunds", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public RefundResponse refund(@RequestBody String body, HttpServletRequest request) {
+        verify(request, "/refunds", body);
+        return service.refund(parse(body, RefundRequest.class));
     }
 
     /** Podaci za stranicu kupca. Bez prijave: pristup je vezan za nasumican UUID transakcije, kao i checkout. */

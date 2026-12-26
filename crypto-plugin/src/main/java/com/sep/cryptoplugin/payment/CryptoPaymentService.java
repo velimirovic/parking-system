@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.sep.cryptoplugin.common.ApiException;
 import com.sep.cryptoplugin.common.PluginProperties;
@@ -16,6 +17,8 @@ import com.sep.cryptoplugin.payment.Dtos.InitiateRequest;
 import com.sep.cryptoplugin.payment.Dtos.InitiateResponse;
 import com.sep.cryptoplugin.payment.Dtos.PaymentResult;
 import com.sep.cryptoplugin.payment.Dtos.PaymentView;
+import com.sep.cryptoplugin.payment.Dtos.RefundRequest;
+import com.sep.cryptoplugin.payment.Dtos.RefundResponse;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -80,7 +83,7 @@ public class CryptoPaymentService {
                 properties.requiredConfirmations(), p.getStatus(),
                 deposits.findByTransactionIdOrderByFirstSeenAtAscVoutAsc(transactionId).stream()
                         .map(d -> new DepositView(d.getTxid(), ExchangeRates.toBtc(d.getAmountSats()).toPlainString(),
-                                d.getConfirmations(), d.getStatus()))
+                                d.getConfirmations(), d.getStatus(), d.getReturnTxid()))
                         .toList());
     }
 
@@ -97,6 +100,39 @@ public class CryptoPaymentService {
         };
         return new PaymentResult(p.getTransactionId(), status, p.getAmount(), p.getCurrency(),
                 p.getGlobalTransactionId(), p.getAcquirerTimestamp(), p.getResponseCode());
+    }
+
+    /**
+     * Refundacija placenog naloga. Ovde se povracaj samo zakaze; {@link DepositReturner} ga izvrsava, a Core
+     * ponavlja zahtev dok ne dobije COMPLETED.
+     */
+    @Transactional
+    public RefundResponse refund(RefundRequest request) {
+        // lock: dva paralelna zahteva zakazuju jedan povracaj
+        CryptoPayment p = repository.findForUpdate(request.pspTransactionId()).orElse(null);
+        if (p == null) {
+            return RefundResponse.rejected("Placanje ne postoji u plugin-u");
+        }
+        if (!"APPROVED".equals(p.getStatus())) {
+            return RefundResponse.rejected("Placanje nije naplaceno");
+        }
+        if (request.amount() == null || p.getAmount().compareTo(request.amount()) != 0
+                || !p.getCurrency().equals(request.currency())) {
+            return RefundResponse.rejected("Iznos povracaja se ne poklapa sa placanjem");
+        }
+        CryptoDeposit d = deposits.findByTransactionIdOrderByFirstSeenAtAscVoutAsc(p.getTransactionId()).stream()
+                .filter(x -> x.getTxid().equals(p.getGlobalTransactionId()) && x.getAmountSats() == p.getAmountSats())
+                .findFirst().orElseThrow();
+        return switch (d.getStatus()) {
+            case "RETURNED" -> new RefundResponse("COMPLETED", d.getReturnTxid(), null);
+            case "RETURN_FAILED" -> RefundResponse.rejected("Uplata ne moze da se vrati na adresu posiljaoca");
+            case "ACCEPTED" -> {
+                d.setStatus("RETURN_DUE");
+                d.setNextReturnAt(Instant.now());
+                yield new RefundResponse("PENDING", null, null);
+            }
+            default -> new RefundResponse("PENDING", d.getReturnTxid(), null);
+        };
     }
 
     private String pageUrl(UUID transactionId) {
