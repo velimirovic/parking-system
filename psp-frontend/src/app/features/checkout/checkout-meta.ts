@@ -29,8 +29,8 @@ const METHODS: Record<string, MethodMeta> = {
   },
   CRYPTO: {
     abbr: '₿',
-    desc: 'Iznos po kursu u realnom vremenu, zaključan 15 min',
-    tags: ['BTC', 'ETH', 'BNB'],
+    desc: 'Iznos po kursu u realnom vremenu, zaključan do 15 min',
+    tags: ['BTC testnet4'],
     cta: 'Prikaži adresu za uplatu',
   },
 };

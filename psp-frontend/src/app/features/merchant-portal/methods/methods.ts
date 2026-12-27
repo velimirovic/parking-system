@@ -20,10 +20,8 @@ const CONFIG_FIELDS: Record<string, ConfigField[]> = {
     { key: 'clientId', label: 'PayPal client_id' },
     { key: 'clientSecret', label: 'PayPal client_secret' },
   ],
-  CRYPTO: [
-    { key: 'walletAddress', label: 'Adresa wallet-a' },
-    { key: 'network', label: 'Testnet mreža' },
-  ],
+  // svaki klijent ima svoju granu novcanika u crypto-plugin-u, pa nema sta da podesava
+  CRYPTO: [],
 };
 const GENERIC_FIELDS: ConfigField[] = [{ key: 'accountId', label: 'ID naloga' }];
 
@@ -69,6 +67,7 @@ export class Methods {
 
   protected configSummary(m: MerchantMethod): string {
     if (!m.subscribed) return 'Nije pretplaćen - uključivanjem se pretplaćujete';
+    if (this.fieldsFor(m.code).length === 0) return 'Nije potrebna konfiguracija';
     if (m.config.length === 0) return 'Konfiguracija nije podešena';
     const labels = Object.fromEntries(this.fieldsFor(m.code).map((f) => [f.key, f.label]));
     return m.config.map((c) => `${labels[c.key] ?? c.key}: ${c.maskedValue}`).join(' · ');

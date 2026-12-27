@@ -17,6 +17,13 @@ export const routes: Routes = [
       import('./features/checkout/method/checkout-method').then((m) => m.CheckoutMethod),
   },
   {
+    // uplata kriptovalutom (redirect_url crypto-plugin-a)
+    path: 'placanje/:id/kripto',
+    title: 'Maluvufy Pay - uplata kriptovalutom',
+    loadComponent: () =>
+      import('./features/checkout/crypto/checkout-crypto').then((m) => m.CheckoutCrypto),
+  },
+  {
     path: 'placanje/:id/rezultat',
     title: 'Maluvufy Pay - status plaćanja',
     loadComponent: () =>

@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { CheckoutView } from '../models';
+import { CheckoutView, CryptoPayment } from '../models';
 
 /** Javni API checkout stranice - kupac nije prijavljen, pristup je vezan za ID transakcije. */
 @Injectable({ providedIn: 'root' })
@@ -18,6 +18,11 @@ export class CheckoutApiService {
     return firstValueFrom(
       this.http.post<{ redirectUrl: string }>(`${this.api}/${id}/method`, { code }),
     );
+  }
+
+  /** Podaci za uplatu kriptovalutom; dolaze iz crypto-plugin-a, ne iz Core-a. */
+  crypto(id: string) {
+    return firstValueFrom(this.http.get<CryptoPayment>(`${environment.apiUrl}/crypto/payments/${id}`));
   }
 
   cancel(id: string) {

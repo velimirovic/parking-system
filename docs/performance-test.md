@@ -53,6 +53,36 @@ Merenja u tabeli su rađena pre spajanja sa dijalogom za produženje sa `main` g
 sistemu: 15 korisnika 17,1/s, 60 korisnika 28,1/s, bez grešaka. Odmah posle pokretanja je sporije (60 korisnika
 20,7/s), pa pre merenja treba pustiti jedan probni krug.
 
-Ovo nije zamena za scenarije iz specifikacije. Još treba pripremiti: 2000+ istovremenih kupovina karticom,
-preopterećenje PSP-a od strane jednog klijenta uz normalan rad drugog, spor endpoint parkinga i otkaz jedne instance
-PSP-a, pa banke, sa proverom da nema izgubljenih transakcija ni dvostruke naplate.
+Ovo nije zamena za scenarije iz specifikacije. Scenario 3 (spor endpoint parkinga) je ispod. Još treba pripremiti:
+2000+ istovremenih kupovina karticom, preopterećenje PSP-a od strane jednog klijenta uz normalan rad drugog i otkaz
+jedne instance PSP-a, pa banke, sa proverom da nema izgubljenih transakcija ni dvostruke naplate.
+
+## Scenario 3: namerno spor endpoint parkinga
+
+PSP posle svake transakcije šalje status na webhook klijenta. Test pravi po 200 transakcija za dva klijenta u isto
+vreme: parking (MRC-00042) odgovara tek posle 4 s, a webshop (MRC-00043) odmah.
+
+```bash
+python scripts/slow_webhook_test.py
+python scripts/slow_webhook_test.py --count 500 --delay 10   # duže od 5 s, koliko PSP čeka odgovor
+```
+
+| Kada nastaje problem | Endpoint / korak | Ugrožena komponenta | Mehanizam |
+|---|---|---|---|
+| posle završetka transakcije, čim parking odgovara sporo | `POST {webhook klijenta}` (korak 6) | `WebhookDispatcher` u PSP-u: slao je serije od 20 na 8 zajedničkih niti i čekao celu seriju, pa su obaveštenja svih klijenata stajala iza parkinga | svaki klijent ima najviše 8 istovremenih slanja u svojim nitima; raspoređivač ne čeka da se slanje završi |
+| isto | refundacije i provera statusa | zakazani poslovi su delili jednu nit sa webhook-ovima | tri niti za zakazane poslove |
+| endpoint ne odgovori za 5 s | isporuka parkingu | podaci parkinga | outbox u bazi, ponavljanje sa rastućim razmakom (8 pokušaja) i provera statusa sa strane parkinga |
+
+Koliko webshop čeka obaveštenje o svojoj transakciji:
+
+| | Webshop sam (p95) | Dok parking kasni 4 s (p95) |
+|---|---|---|
+| Pre izmene | 0,71 s | posle 120 s stiglo 1 od 200 |
+| Posle izmene | 0,36 s | 0,15 s, stiglo svih 200 |
+
+Pozivi PSP API-ja nisu usporeni ni pre ni posle izmene (p95 do 0,2 s). Kada parking ponovo proradi, dobija sva
+zaostala obaveštenja; provereno i sa 500 transakcija i kašnjenjem od 10 s. Protok produženja iz prvog testa nije
+smanjen (10 korisnika: 8,0/s pre, 9,7/s posle).
+
+Merenje je rađeno 26.12.2026. na virtuelnoj mašini sa 2 procesora, po jedna instanca servisa. Transakcije se u ovom
+testu završavaju odustajanjem kupca, jer je webhook isti, a banka ne utiče na merenje.

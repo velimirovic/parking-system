@@ -1,0 +1,135 @@
+<div class="co">
+  <header class="co-top">
+    <div class="co-top-in">
+      <span class="wordmark">Maluvufy <em>Pay</em></span>
+    </div>
+  </header>
+
+  <main class="co-main">
+    @if (notFound()) {
+      <section class="co-state" role="alert">
+        <span class="co-mark bad" aria-hidden="true">!</span>
+        <h1>Plaćanje nije pronađeno</h1>
+        <p>
+          Link za plaćanje nije ispravan. Vratite se u aplikaciju prodavca i pokrenite plaćanje
+          ponovo.
+        </p>
+      </section>
+    } @else if (view(); as v) {
+      <section class="co-left">
+        <div class="cr-head">
+          <div class="co-head">
+            <span class="lbl">Korak 2 od 2 · Kriptovaluta</span>
+            <h1>Pošaljite uplatu na adresu</h1>
+          </div>
+          <span class="cr-net">{{ v.network }}</span>
+        </div>
+
+        @if (error()) {
+          <div class="alert warn" role="alert">{{ error() }} Status se i dalje proverava.</div>
+        }
+
+        <div class="cr-pay">
+          <img
+            [src]="v.qrCode"
+            alt="QR kod sa adresom i iznosom za uplatu"
+            width="184"
+            height="184"
+          />
+          <div class="cr-data">
+            <div class="cr-field">
+              <span class="lbl">Tačan iznos</span>
+              <div class="cr-row">
+                <span class="mono cr-amount">{{ v.amountBtc }} <small>BTC</small></span>
+                <button type="button" class="cr-copy" (click)="copy(v.amountBtc)">
+                  {{ copied() === v.amountBtc ? 'Kopirano' : 'Kopiraj'
+                  }}<span class="cr-sr"> iznos</span>
+                </button>
+              </div>
+            </div>
+            <div class="cr-field">
+              <span class="lbl">Adresa novčanika prodavca</span>
+              <div class="cr-row">
+                <span class="mono cr-address">{{ v.address }}</span>
+                <button type="button" class="cr-copy" (click)="copy(v.address)">
+                  {{ copied() === v.address ? 'Kopirano' : 'Kopiraj'
+                  }}<span class="cr-sr"> adresu</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cr-status" role="status">
+          @if (deposit(); as d) {
+            <div class="cr-row">
+              <strong>Uplata je pronađena na mreži</strong>
+              <span class="mono"
+                >{{ d.confirmations }} / {{ v.requiredConfirmations }} potvrda</span
+              >
+            </div>
+            <div class="kv">
+              <span>Hash transakcije</span><span class="mono cr-hash">{{ d.txid }}</span>
+            </div>
+            <div class="kv">
+              <span>Primljeno</span><span class="mono">{{ d.amountBtc }} BTC</span>
+            </div>
+            @if (wrongAmount()) {
+              <div class="alert warn">
+                Iznos se ne poklapa sa traženim. Plaćanje neće uspeti, a uplata se vraća na adresu
+                pošiljaoca.
+              </div>
+            } @else {
+              <p>
+                Prodavac dobija potvrdu automatski čim uplata uđe u blok, što obično traje oko 10
+                minuta. Možete zatvoriti stranicu, plaćanje se nastavlja.
+              </p>
+            }
+          } @else {
+            <div class="cr-row"><strong>Čekamo uplatu</strong></div>
+            <p>
+              Skenirajte kod novčanikom ili ručno prekopirajte iznos i adresu. Uplata se ovde
+              prikazuje sama.
+            </p>
+          }
+        </div>
+      </section>
+
+      <aside class="co-aside">
+        <div class="co-card">
+          <span class="lbl">Kurs zaključan još</span>
+          <span class="mono cr-left" [class.cr-late]="secondsLeft() === 0">{{ left() }}</span>
+          <div>
+            <div class="kv">
+              <span>Iznos naloga</span><span class="mono">{{ money(v.amount, v.currency) }}</span>
+            </div>
+            <div class="kv">
+              <span>Kurs BTC</span><span class="mono">{{ money(v.exchangeRate, v.currency) }}</span>
+            </div>
+            <div class="kv">
+              <span>Potrebne potvrde</span><span class="mono">{{ v.requiredConfirmations }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="alert warn">
+          Pošaljite tačan iznos u roku. Pogrešan iznos ili uplata posle roka ne važe i vraćaju se na
+          adresu pošiljaoca, umanjeni za naknadu mreže.
+        </div>
+      </aside>
+    } @else if (error()) {
+      <section class="co-state" role="alert">
+        <span class="co-mark bad" aria-hidden="true">!</span>
+        <h1>Plaćanje trenutno nije dostupno</h1>
+        <p>{{ error() }}</p>
+        <div class="co-actions">
+          <button type="button" class="btn" (click)="load()">Pokušaj ponovo</button>
+        </div>
+      </section>
+    } @else {
+      <section class="co-state" aria-busy="true">
+        <span class="co-mark wait" aria-hidden="true"></span>
+        <p>Učitavanje podataka za uplatu…</p>
+      </section>
+    }
+  </main>
+</div>

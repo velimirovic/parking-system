@@ -263,3 +263,27 @@ export interface CheckoutView {
   continueUrl: string | null;
   returnUrl: string | null;
 }
+
+/** Uplata na mrezi; SEEN ceka potvrde. Iznosi u BTC su tekst da se ne bi zaokruzili. */
+export interface CryptoDeposit {
+  txid: string;
+  amountBtc: string;
+  confirmations: number;
+  status: 'SEEN' | 'ACCEPTED' | 'RETURN_DUE' | 'RETURNING' | 'RETURNED' | 'RETURN_FAILED';
+  returnTxid: string | null;
+}
+
+export interface CryptoPayment {
+  network: string;
+  address: string;
+  amountBtc: string;
+  qrCode: string;
+  amount: number;
+  currency: string;
+  exchangeRate: number;
+  rateLockedUntil: string;
+  serverTime: string;
+  requiredConfirmations: number;
+  status: 'PENDING' | 'APPROVED' | 'DECLINED' | 'EXPIRED';
+  deposits: CryptoDeposit[];
+}

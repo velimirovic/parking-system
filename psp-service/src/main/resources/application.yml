@@ -17,6 +17,11 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  # Webhook-ovi, refundacije i provera statusa rade nezavisno: spor plugin ne zaustavlja webhook-ove
+  task:
+    scheduling:
+      pool:
+        size: 3
   mvc:
     problemdetails:
       enabled: true

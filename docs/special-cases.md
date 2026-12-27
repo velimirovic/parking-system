@@ -3,6 +3,8 @@
 Za svaki slučaj tabela navodi gde problem nastaje, koja komponenta ga rešava i kojim mehanizmom. Mehanizmi važe
 za sve načine plaćanja (kartica i IPS QR), jer parking sistem i PSP Core ne zavise od metode, a oba plugin-a
 imaju isti ugovor (`POST /payments`, `GET /payments/{id}`, rezultat na `/internal/plugins/{CODE}/results`).
+Kriptovaluta koristi isti ugovor, a razlike (nema banke, uplata se prati na mreži) su u
+[crypto-payment.md](crypto-payment.md).
 
 Provera na pokrenutom sistemu: `py -3.13 scripts/special_cases_e2e.py` (slučajevi 1, 4, 5, 6, 7 i 8).
 Pravila produženja su pokrivena i testovima `ExtensionRulesTest` i `ExtensionOutcomeTest` u `parking-service`.
